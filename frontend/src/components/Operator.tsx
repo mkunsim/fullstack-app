@@ -118,7 +118,7 @@ export default function Operator() {
   if (!validLink) {
     return (
       <main style={styles.container}>
-        <h1>Wildpath Safaris</h1>
+        <h1>Msitupath Safaris</h1>
         <p>This booking action link is invalid.</p>
       </main>
     );
@@ -126,7 +126,7 @@ export default function Operator() {
 
   return (
     <main style={styles.container}>
-      <h1>Wildpath Safaris</h1>
+      <h1>Msitupath Safaris</h1>
       <h2>Booking Request</h2>
 
       {loadingDetails ? (

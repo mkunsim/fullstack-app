@@ -1,4 +1,4 @@
-# Wildpath Safaris - Robots.txt
+# Msitupath Safaris - Robots.txt
 
 User-agent: *
 Allow: /

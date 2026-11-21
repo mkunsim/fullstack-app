@@ -34,6 +34,20 @@ public class LoginOtp {
     @Column(nullable = false)
     private int attempts;
 
+    // Nullable while existing rows are upgraded; the service initializes these
+    // values on the next successful send.
+    @Column(name = "send_hour_started_at")
+    private Instant sendHourStartedAt;
+
+    @Column(name = "send_hour_count")
+    private Integer sendHourCount;
+
+    @Column(name = "send_day_started_at")
+    private Instant sendDayStartedAt;
+
+    @Column(name = "send_day_count")
+    private Integer sendDayCount;
+
     public LoginOtp(String email) {
         this.email = email;
     }
@@ -47,5 +61,13 @@ public class LoginOtp {
 
     public void recordFailedAttempt() {
         attempts++;
+    }
+
+    public void consume(Instant now, int maxAttempts) {
+        // Keep the row so its send quotas survive successful verification and
+        // expired or exhausted codes. The replaced hash cannot match a 6-digit OTP.
+        this.codeHash = "!consumed!";
+        this.expiresAt = now;
+        this.attempts = maxAttempts;
     }
 }

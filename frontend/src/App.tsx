@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Compass, LogIn, LogOut, Menu, X } from "lucide-react";
+import { ArrowLeft, Compass, LogIn, LogOut, Menu, MessageCircle, X } from "lucide-react";
 import { Link, NavLink, Route, Routes, useLocation, useNavigate } from "react-router-dom";
 import * as api from "./api";
 import AccountPage from "./components/AccountPage";
@@ -14,6 +14,9 @@ import TourDetailsPage from "./components/TourDetailsPage";
 import type { AddOn, AdminBooking, Booking, CarBooking, SafariCar, Tour, User } from "./types";
 
 const SITE_ORIGIN = "https://safaritours.dpdns.org";
+const WHATSAPP_URL = `https://wa.me/254113098156?text=${encodeURIComponent("Hi, I'm interested in Msitupath safaris.")}`;
+const SAFARI_TOURS_SHARE_IMAGE = "/media/safari-tours-banner.jpg";
+const SAFARI_CARS_SHARE_IMAGE = "/backend-media/pexels-van-poncha-2700528-35718022.jpg";
 
 function setMetaTag(attribute: "name" | "property", key: string, content: string) {
   const selector = `meta[${attribute}="${key}"]`;
@@ -53,7 +56,7 @@ export default function App() {
   const [adminAddOnRows, setAdminAddOnRows] = useState<AddOn[]>([]);
   const [adminFleetRows, setAdminFleetRows] = useState<SafariCar[]>([]);
   const [adminCarRows, setAdminCarRows] = useState<CarBooking[]>([]);
-  const [addOnForm, setAddOnForm] = useState({ name: "", description: "", preference: "", price: 0, available: true });
+  const [addonForm, setAddOnForm] = useState({ name: "", description: "", preference: "", price: 0, available: true });
   const [editingAddOnId, setEditingAddOnId] = useState<number | null>(null);
   const [tourForm, setTourForm] = useState<AdminTourForm>({ name: "", description: "", destination: "", durationDays: 3, pricePerPerson: 990, imageUrl: "" });
   const [departureForm, setDepartureForm] = useState<AdminDepartureForm>({ tourId: 0, startDate: "", capacity: 10 });
@@ -78,16 +81,16 @@ export default function App() {
   async function loadAccount(account: User) {
     try {
       if (account.role === "ADMIN") {
-        const [bookingRows, tourRows, addOnRows, carRows, carBookingRows] = await Promise.all([
+        const [bookingRows, tourRows, addonRows, carRows, carBookingRows] = await Promise.all([
           api.adminBookings(),
           api.adminTours(),
-          api.adminAddOns(),
+          api.adminAddons(),
           api.adminCars(),
           api.adminCarBookings(),
         ]);
         setAdminRows(bookingRows);
         setAdminTourRows(tourRows);
-        setAdminAddOnRows(addOnRows);
+        setAdminAddOnRows(addonRows);
         setAdminFleetRows(carRows);
         setAdminCarRows(carBookingRows);
       } else {
@@ -109,20 +112,27 @@ export default function App() {
 
   useEffect(() => {
     const path = location.pathname.replace(/\/+$/, "") || "/";
-    let title = "Wildpath Safaris | Find your wild";
-    let description = "Discover safari tours and vehicle hire across East Africa with Wildpath Safaris.";
+    let title = "Msitupath Safaris | Find your wild";
+    let description = "Explore East African safari tours and vehicle hire. Discover destinations, compare trips, and plan your next adventure with Msitupath Safaris.";
+    let imageUrl = `${SITE_ORIGIN}/media/safari-tours-banner.jpg`;
+    let imageAlt = "Guests dining at a safari lodge overlooking elephants at sunset";
     let indexable = false;
 
     if (path === "/") {
-      description = "Explore East African safari tours and vehicle hire. Discover destinations, compare trips, and plan your next adventure with Wildpath Safaris.";
+      description = "Explore East African safari tours and vehicle hire. Discover destinations, compare trips, and plan your next adventure with Msitupath Safaris.";
       indexable = true;
     } else if (path === "/safari-tours") {
-      title = "Safari Tours in East Africa | Wildpath Safaris";
-      description = "Explore East African safari tours, destinations, trip lengths, and upcoming departures with Wildpath Safaris.";
+      title = "Safari Tours in East Africa | Msitupath Safaris";
+      description = "Explore East African safari tours, destinations, trip lengths, and upcoming departures with Msitupath Safaris.";
+      imageUrl = tours.find((tour) => tour.imageUrl.trim())?.imageUrl || SAFARI_TOURS_SHARE_IMAGE;
+      imageAlt = "Safari tour wildlife and landscapes in East Africa";
       indexable = true;
     } else if (path === "/safari-cars") {
-      title = "Safari Vehicle Hire in East Africa | Wildpath Safaris";
+      title = "Safari Vehicle Hire in East Africa | Msitupath Safaris";
       description = "Compare safari vehicles for hire across East Africa, including passenger capacity, destinations, and daily rates.";
+      const tourImageUrl = tours.find((tour) => tour.imageUrl.trim())?.imageUrl;
+      imageUrl = cars.find((car) => car.imageUrl.trim() && car.imageUrl !== tourImageUrl)?.imageUrl || SAFARI_CARS_SHARE_IMAGE;
+      imageAlt = "Safari vehicle available for hire in East Africa";
       indexable = true;
     } else {
       const tourMatch = path.match(/^\/safari-tours\/(\d+)$/);
@@ -132,27 +142,27 @@ export default function App() {
 
       if (tourMatch) {
         if (tour) {
-          title = `${tour.name} in ${tour.destination} | Wildpath Safaris`;
+          title = `${tour.name} in ${tour.destination} | Msitupath Safaris`;
           description = summarize(tour.description);
           indexable = true;
         } else if (loading) {
-          title = "Safari Tours in East Africa | Wildpath Safaris";
+          title = "Safari Tours in East Africa | Msitupath Safaris";
           description = "Discover East African safari destinations and find a tour that suits your trip.";
           indexable = true;
         }
       } else if (carMatch) {
         if (car) {
-          title = `${car.name} Hire in ${car.destination} | Wildpath Safaris`;
+          title = `${car.name} Hire in ${car.destination} | Msitupath Safaris`;
           description = summarize(car.description);
           indexable = true;
         } else if (loading) {
-          title = "Safari Vehicle Hire in East Africa | Wildpath Safaris";
-          description = "Explore safari vehicles for hire across East Africa with Wildpath Safaris.";
+          title = "Safari Vehicle Hire in East Africa | Msitupath Safaris";
+          description = "Explore safari vehicles for hire across East Africa with Msitupath Safaris.";
           indexable = true;
         }
       } else if (path !== "/account" && path !== "/admin" &&
                  path !== "/payment/callback" && path !== "/operator/booking-action") {
-        title = "Page not found | Wildpath Safaris";
+        title = "Page not found | Msitupath Safaris";
       }
     }
 
@@ -161,6 +171,8 @@ export default function App() {
     setMetaTag("name", "robots", indexable ? "index,follow" : "noindex,nofollow");
     setMetaTag("property", "og:title", title);
     setMetaTag("property", "og:description", description);
+    setMetaTag("property", "og:image", new URL(imageUrl, SITE_ORIGIN).href);
+    setMetaTag("property", "og:image:alt", imageAlt);
     setMetaTag("property", "og:url", `${SITE_ORIGIN}${path}`);
 
     let canonical = document.head.querySelector<HTMLLinkElement>('link[rel="canonical"]');
@@ -250,10 +262,10 @@ export default function App() {
     }
   }
 
-  async function submitBooking(_tour: Tour, departureId: number, guests: number, customerName: string, customerEmail: string, addOnIds: number[]) {
+  async function submitBooking(_tour: Tour, departureId: number, guests: number, customerName: string, customerEmail: string, addonIds: number[]) {
     try {
-      const booking = await api.createBooking(departureId, guests, customerName, customerEmail, addOnIds);
-      setNotice(`Booking request #${booking.id} saved. Sign in later with an email code to view bookings.`);
+      const booking = await api.createBooking(departureId, guests, customerName, customerEmail, addonIds);
+      setNotice(`Booking request #${booking.id} saved. Mwanza (Tours): +254 722 373721. Chiku (Driver): +254 720 810062. Sign in later with an email code to view bookings.`);
       await refresh();
     } catch (reason) {
       setNotice(reason instanceof Error ? reason.message : "Booking failed");
@@ -273,7 +285,7 @@ export default function App() {
         customerName: reservation.fullName,
         customerEmail: reservation.email,
       });
-      setNotice(`Car booking request #${booking.id} saved. Driver included; ${booking.guideIncluded ? "guide added" : "no guide added"}. You can verify your email later to view bookings.`);
+      setNotice(`Car booking request #${booking.id} saved. Driver included; ${booking.guideIncluded ? "guide added" : "no guide added"}. Mwanza (Tours): +254 722 373721. Chiku (Driver): +254 720 810062. You can verify your email later to view bookings.`);
     } catch (reason) {
       setNotice(reason instanceof Error ? reason.message : "Car booking failed");
     }
@@ -411,13 +423,28 @@ export default function App() {
   }
 
   const operatorAction = location.pathname === "/operator/booking-action";
+  const showBackButton = !operatorAction;
+  const historyIndex = window.history.state?.idx;
+  const canGoBack = typeof historyIndex === "number" && historyIndex > 0;
+
+  function goBack() {
+    if (canGoBack) navigate(-1);
+  }
 
   return (
     <div className="app">
       {operatorAction ? <Operator /> : <>
-        <header className="header">
+        <header className={showBackButton ? "header header-with-back" : "header"}>
           <div className="nav">
-            <Link className="brand brand-mark" to="/"><span className="brand-icon"><Compass /></span><span>WILDPATH <small>SAFARIS</small></span></Link>
+            <div className="header-brand-group">
+              {showBackButton && (
+                <button className="header-back-button" type="button" onClick={goBack} disabled={!canGoBack} aria-label="Back" title={canGoBack ? "Back" : "No previous page"}>
+                  <ArrowLeft size={18} />
+                  <span>Back</span>
+                </button>
+              )}
+              <Link className="brand brand-mark" to="/"><span className="brand-icon"><Compass /></span><span>MSITUPATH <small>SAFARIS</small></span></Link>
+            </div>
             <button
               className="menu-toggle"
               type="button"
@@ -437,7 +464,7 @@ export default function App() {
               {user?.role === "ADMIN" && <NavLink to="/admin" onClick={() => setMenuOpen(false)}>Admin</NavLink>}
             </nav>
             <div className="header-actions">
-                  {user ? <><span className="signed-in">{user.fullName.split(" ")[0]}</span><button className="outline-btn" onClick={() => void signOut()}><LogOut size={15} /> Sign out</button></> :
+              {user ? <><span className="signed-in">{user.fullName.split(" ")[0]}</span><button className="outline-btn" onClick={() => void signOut()}><LogOut size={15} /> Sign out</button></> :
                 <button className="outline-btn" onClick={openSignIn}><LogIn size={15} /> Sign in</button>}
             </div>
           </div>
@@ -459,7 +486,7 @@ export default function App() {
           <Route path="/admin" element={<AdminPage
             user={user}
             tours={adminTourRows}
-            addOns={adminAddOnRows}
+            addons={adminAddOnRows}
             cars={adminFleetRows}
             tourBookings={adminRows}
             carBookings={adminCarRows}
@@ -476,7 +503,7 @@ export default function App() {
             onUpdateCar={(id, active, event) => void updateCar(id, active, event)}
             onUpdateBookingStatus={(id, status) => void updateTourBooking(id, status)}
             onUpdateCarBookingStatus={(id, status) => void updateVehicleBooking(id, status)}
-            addOnForm={addOnForm}
+            addonForm={addonForm}
             setAddOnForm={setAddOnForm}
             editingAddOnId={editingAddOnId}
             setEditingAddOnId={setEditingAddOnId}
@@ -484,7 +511,7 @@ export default function App() {
               if (!user) return;
               try {
                 await api.createAddOn(input);
-                setNotice("Add-on created.");
+                setNotice("Extra created.");
                 await loadAccount(user);
               } catch (reason) {
                 setNotice(reason instanceof Error ? reason.message : "Could not create add-on");
@@ -494,7 +521,7 @@ export default function App() {
               if (!user) return;
               try {
                 await api.updateAddOn(id, input);
-                setNotice("Add-on updated.");
+                setNotice("Extra updated.");
                 await loadAccount(user);
               } catch (reason) {
                 setNotice(reason instanceof Error ? reason.message : "Could not update add-on");
@@ -508,7 +535,7 @@ export default function App() {
         {authMode && <div className="backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) setAuthMode(false); }}>
           <section className="modal" role="dialog" aria-modal="true" aria-labelledby="signin-title">
             <button className="close" onClick={() => setAuthMode(false)} aria-label="Close sign in"><X size={20} /></button>
-            <span className="eyebrow dark">WELCOME TO WILDPATH</span>
+            <span className="eyebrow dark">WELCOME TO MSITUPATH</span>
             <h2 id="signin-title">Your next adventure.</h2>
             <p>Sign in with a one-time email code to access your bookings and admin tools.</p>
             <form className="stack-form" onSubmit={(event) => void submitAuth(event)}>
@@ -520,6 +547,18 @@ export default function App() {
           </section>
         </div>}
       </>}
+      {!operatorAction && (
+        <a
+          className="whatsapp-button"
+          href={WHATSAPP_URL}
+          target="_blank"
+          rel="noopener noreferrer"
+          aria-label="Chat with Msitupath Safaris on WhatsApp"
+        >
+          <MessageCircle size={20} aria-hidden="true" />
+          <span>WhatsApp</span>
+        </a>
+      )}
       <ScenicFooter totalHits={totalHits} hitCountUnavailable={hitCountUnavailable} />
     </div>
   );

@@ -28,6 +28,9 @@ app:
   auth:
     cookie-secure: ${APP_AUTH_COOKIE_SECURE:true}
     session-expiry-days: ${APP_AUTH_SESSION_EXPIRY_DAYS:30}
+    otp:
+      max-sends-per-hour: ${APP_AUTH_OTP_MAX_SENDS_PER_HOUR:5}
+      max-sends-per-day: ${APP_AUTH_OTP_MAX_SENDS_PER_DAY:10}
   bookings:
     hold-hours: ${BOOKING_HOLD_HOURS:72}
     reminder-hours: ${BOOKING_REMINDER_HOURS:48}
@@ -50,7 +53,7 @@ spring:
     activate:
       on-profile: e2e
   datasource:
-    url: jdbc:h2:mem:wildpath_e2e;MODE=PostgreSQL;DB_CLOSE_DELAY=-1;DB_CLOSE_ON_EXIT=FALSE
+    url: jdbc:h2:mem:msitupath_e2e;MODE=PostgreSQL;DB_CLOSE_DELAY=-1;DB_CLOSE_ON_EXIT=FALSE
     username: sa
     password: ""
     driver-class-name: org.h2.Driver

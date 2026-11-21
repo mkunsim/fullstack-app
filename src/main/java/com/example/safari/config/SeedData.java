@@ -33,7 +33,7 @@ public class SeedData {
             DepartureRepository departures,
             AppUserRepository users,
             CarRepository cars,
-            AddOnRepository addOns
+            AddOnRepository addons
     ) {
         return args -> {
 
@@ -57,8 +57,8 @@ public class SeedData {
                 }
             }
 
-            if (addOns.count() == 0) {
-                addOns.saveAll(Objects.requireNonNull(List.of(
+            if (addons.count() == 0) {
+                addons.saveAll(Objects.requireNonNull(List.of(
                         Objects.requireNonNull(AddOn.builder()
                                 .name("Meet a local person")
                                 .description("Meet and learn from a local person in the destination community.")
@@ -108,7 +108,7 @@ public class SeedData {
                         .licensePlate("ABC-123")
                         .color("Green")
                         .category("Tanzania & Kenya")
-                        .imageUrl("https://images.unsplash.com/photo-1516426122078-c23e76319801?auto=format&fit=crop&w=1200&q=80")
+                        .imageUrl("/backend-media/pexels-fali-poncha-2700528-35718022.jpg")
                         .description("Pop-up roof, air conditioning and room for luggage. Professional driver included.")
                         .dailyRateUsd(new BigDecimal("220.00"))
                         .guideDailyRateUsd(new BigDecimal("75.00"))
@@ -123,7 +123,7 @@ public class SeedData {
                         .licensePlate("DEF-456")
                         .color("White")
                         .category("Kenya")
-                        .imageUrl("https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?auto=format&fit=crop&w=1200&q=80")
+                        .imageUrl("/backend-media/pexels-van-poncha-2700528-35718022.jpg")
                         .description("Comfortable group transport for parks and airport transfers. Professional driver included.")
                         .dailyRateUsd(new BigDecimal("145.00"))
                         .guideDailyRateUsd(new BigDecimal("60.00"))
@@ -138,7 +138,7 @@ public class SeedData {
                         .licensePlate("GHI-789")
                         .color("Black")
                         .category("East Africa")
-                        .imageUrl("https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?auto=format&fit=crop&w=1200&q=80")
+                        .imageUrl("/backend-media/pexels-akos-helgert-82252426-9185432.jpg")
                         .description("Premium 4×4 safari vehicle with spacious seating and a professional driver.")
                         .dailyRateUsd(new BigDecimal("310.00"))
                         .guideDailyRateUsd(new BigDecimal("90.00"))
@@ -160,7 +160,7 @@ public class SeedData {
                                 .destination("Serengeti, Tanzania")
                                 .durationDays(4)
                                 .pricePerPerson(new BigDecimal("1890.00"))
-                                .imageUrl("https://images.unsplash.com/photo-1516426122078-c23e76319801?auto=format&fit=crop&w=1200&q=80")
+                                .imageUrl("/backend-media/photo-1516426122078-c23e76319801.avif")
                                 .build())
                 );
                 Tour amboseli = tours.save(
@@ -170,7 +170,7 @@ public class SeedData {
                                 .destination("Amboseli, Kenya")
                                 .durationDays(3)
                                 .pricePerPerson(new BigDecimal("990.00"))
-                                .imageUrl("https://images.unsplash.com/photo-1551632811-561732d1e306?auto=format&fit=crop&w=1200&q=80")
+                                .imageUrl("/backend-media/photo-1551632811-561732d1e306.avif")
                                 .build())
                 );
                 Tour gorilla = tours.save(
@@ -180,7 +180,7 @@ public class SeedData {
                                 .destination("Bwindi, Uganda")
                                 .durationDays(3)
                                 .pricePerPerson(new BigDecimal("1490.00"))
-                                .imageUrl("https://images.unsplash.com/photo-1549366021-9f761d450615?auto=format&fit=crop&w=1200&q=80")
+                                .imageUrl("/backend-media/photo-1549366021-9f761d450615.avif")
                                 .build())
                 );
 
@@ -234,11 +234,12 @@ public class SeedData {
 
             if (!hasActiveDepartures) {
 
-                Departure departure = Departure.builder()
+                Departure departure = Objects.requireNonNull(
+                        Departure.builder()
                         .tour(tour)
                         .startDate(LocalDate.now().plusDays(30))
                         .capacity(10)
-                        .build();
+                        .build() );
 
                 departures.save(departure);
 

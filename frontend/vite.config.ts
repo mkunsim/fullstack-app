@@ -23,6 +23,10 @@ export default defineConfig({
   server: {
     port: 4173,
     proxy: {
+      '/backend-media': {
+        target: backendUrl,
+        changeOrigin: true,
+      },
       '/api': {
         target: backendUrl,
         changeOrigin: true,

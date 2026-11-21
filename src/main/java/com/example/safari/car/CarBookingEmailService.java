@@ -27,7 +27,7 @@ public class CarBookingEmailService {
 
     public void sendRequestReceived(CarBooking booking) {
         enqueue(booking, "request-customer", booking.getCustomer().getEmail(),
-                "Wildpath Safaris | Vehicle Request #" + booking.getId(),
+                "Msitupath Safaris | Vehicle Request #" + booking.getId(),
                 "Hello " + booking.getCustomer().getFullName() + ",\n\n"
                         + "We received your vehicle request for " + booking.getCar().getMake() + ".\n"
                         + "Dates: " + booking.getPickupDate() + " to " + booking.getDropoffDate() + "\n"
@@ -49,7 +49,7 @@ public class CarBookingEmailService {
 
     public void sendStatusUpdate(CarBooking booking) {
         enqueue(booking, "status:" + booking.getStatus(), booking.getCustomer().getEmail(),
-                "Wildpath Safaris | Vehicle Request #" + booking.getId() + " Update",
+                "Msitupath Safaris | Vehicle Request #" + booking.getId() + " Update",
                 "Hello " + booking.getCustomer().getFullName() + ",\n\n"
                         + "Your vehicle request for " + booking.getCar().getMake()
                         + " has been updated to " + booking.getStatus() + ".");
@@ -57,7 +57,7 @@ public class CarBookingEmailService {
 
     public void sendExpiryReminder(CarBooking booking) {
         enqueue(booking, "expiry-reminder", booking.getCustomer().getEmail(),
-                "Wildpath Safaris | Vehicle request #" + booking.getId() + " expires soon",
+                "Msitupath Safaris | Vehicle request #" + booking.getId() + " expires soon",
                 "Hello " + booking.getCustomer().getFullName() + ",\n\n"
                         + "Your vehicle request for " + booking.getCar().getMake()
                         + " is still awaiting confirmation and will expire soon.");
@@ -65,7 +65,7 @@ public class CarBookingEmailService {
 
     public void sendExpiredNotice(CarBooking booking) {
         enqueue(booking, "expired", booking.getCustomer().getEmail(),
-                "Wildpath Safaris | Vehicle request #" + booking.getId() + " expired",
+                "Msitupath Safaris | Vehicle request #" + booking.getId() + " expired",
                 "Hello " + booking.getCustomer().getFullName() + ",\n\n"
                         + "Your unconfirmed vehicle request for " + booking.getCar().getMake()
                         + " has expired. Please submit a new request if you are still interested.");

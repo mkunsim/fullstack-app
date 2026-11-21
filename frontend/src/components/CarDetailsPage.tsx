@@ -1,4 +1,4 @@
-import { ArrowLeft, CheckCircle2, Compass, Users } from "lucide-react";
+import { CheckCircle2, Compass, Users } from "lucide-react";
 import { useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import EnquiryForm from "./EnquiryForm";
@@ -54,7 +54,6 @@ export default function CarDetailsPage({ cars, loading, onBook }: CarDetailsPage
 
   return (
     <main className="detail-page">
-      <Link className="back-link" to="/safari-cars"><ArrowLeft size={16} /> All safari cars</Link>
       <div className="detail-layout">
         <div className="detail-content">
           <img className="detail-image" src={car.imageUrl} alt={car.name} />
@@ -79,6 +78,7 @@ export default function CarDetailsPage({ cars, loading, onBook }: CarDetailsPage
             <label className="checkbox-label"><input type="checkbox" checked={reservation.guideIncluded} onChange={(event) => setReservation({ ...reservation, guideIncluded: event.target.checked })} /> Add a safari guide (${car.guideDailyRateUsd}/day)</label>
             <label>Full name<input required maxLength={120} value={reservation.fullName} onChange={(event) => setReservation({ ...reservation, fullName: event.target.value })} /></label>
             <label>Email<input required type="email" maxLength={254} value={reservation.email} onChange={(event) => setReservation({ ...reservation, email: event.target.value })} /></label>
+            <p className="booking-contact-note">Mwanza (Tours) and Chiku (Driver): their email addresses and phone numbers will be available after the booking is made.</p>
             <button className="primary-btn" type="submit" disabled={busy}>{busy ? "Sending request…" : "Request vehicle"}</button>
           </form>
           <EnquiryForm itemType="VEHICLE" itemName={car.name} />

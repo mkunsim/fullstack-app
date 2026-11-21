@@ -20,9 +20,9 @@ public class BookingEmailService {
             log.info("Email not configured; skipping confirmation for booking {}", booking.getId());
             return;
         }
-        String subject = "Wildpath Safaris | Booking Request Received #" + booking.getId();
+        String subject = "Msitupath Safaris | Booking Request Received #" + booking.getId();
         String body = "Hello " + booking.getCustomer().getFullName() + ",\n\n"
-            + "Thank you for choosing Wildpath Safaris for your upcoming adventure!\n\n"
+            + "Thank you for choosing Msitupath Safaris for your upcoming adventure!\n\n"
             + "We've successfully received your safari booking request. Here are your booking details:\n\n"
             + "BOOKING DETAILS\n"
             + "------------------------------\n"
@@ -30,7 +30,7 @@ public class BookingEmailService {
             + "Safari: " + booking.getDeparture().getTour().getName() + "\n"
             + "Travel Date: " + booking.getDeparture().getStartDate() + "\n"
             + "Number of Guests: " + booking.getGuests() + "\n"
-            + addOnsSummary(booking)
+            + addonsSummary(booking)
             + "Total: " + booking.getCurrency() + " " + booking.getTotalAmount() + "\n"
             + "Booking Status: " + booking.getStatus() + "\n\n"
             + "WHAT HAPPENS NEXT?\n"
@@ -40,28 +40,28 @@ public class BookingEmailService {
             + "a confirmed reservation. This email is not a payment confirmation or receipt.\n\n"
             + "If you have any questions or need to update your booking details, "
             + "simply reply to this email and we'll be happy to assist.\n\n"
-            + "Thank you for trusting Wildpath Safaris. We look forward to helping "
+            + "Thank you for trusting Msitupath Safaris. We look forward to helping "
             + "you create an unforgettable African safari experience!\n\n"
             + "Warm regards,\n"
-            + "The Wildpath Safaris Team\n"
+            + "The Msitupath Safaris Team\n"
             + "Your journey into the wild begins here.";
         outbox.enqueue("booking:" + booking.getId() + ":request-customer",
                 booking.getCustomer().getEmail(), subject, body);
     }
 
-    private String addOnsSummary(Booking booking) {
+    private String addonsSummary(Booking booking) {
 
-        if (booking.getAddOns() == null || booking.getAddOns().isEmpty()) {
+        if (booking.getAddons() == null || booking.getAddons().isEmpty()) {
             return "";
         }
 
-        StringBuilder summary = new StringBuilder("Optional add-ons:\n");
+        StringBuilder summary = new StringBuilder("Selected extras:\n");
 
-        booking.getAddOns().forEach(experience -> summary
+        booking.getAddons().forEach(addon -> summary
                 .append("- ")
-                .append(experience.getName())
+                .append(addon.getName())
                 .append(" (USD ")
-                .append(experience.getPrice())
+                .append(addon.getPrice())
                 .append(" per booking)\n")
         );
 
@@ -73,11 +73,11 @@ public class BookingEmailService {
             log.info("Email not configured; skipping status update for booking {}", booking.getId());
             return;
         }
-        String subject = "Wildpath Safaris | Booking #" + booking.getId() + " Update";
+        String subject = "Msitupath Safaris | Booking #" + booking.getId() + " Update";
         String body = "Hello " + booking.getCustomer().getFullName() + ",\n\n"
                 + "Your safari booking request for " + booking.getDeparture().getTour().getName()
                 + " has been updated to " + booking.getStatus() + ".\n\n"
-                + "Please contact Wildpath Safaris if you have questions.";
+                + "Please contact Msitupath Safaris if you have questions.";
         outbox.enqueue("booking:" + booking.getId() + ":status:" + booking.getStatus(),
                 booking.getCustomer().getEmail(), subject, body);
     }
@@ -87,7 +87,7 @@ public class BookingEmailService {
         outbox.enqueue(
                 "booking:" + booking.getId() + ":expiry-reminder",
                 booking.getCustomer().getEmail(),
-                "Wildpath Safaris | Booking request #" + booking.getId() + " expires soon",
+                "Msitupath Safaris | Booking request #" + booking.getId() + " expires soon",
                 "Hello " + booking.getCustomer().getFullName() + ",\n\n"
                         + "Your request for " + booking.getDeparture().getTour().getName()
                         + " is still awaiting confirmation. It will expire soon if it is not processed."
@@ -99,7 +99,7 @@ public class BookingEmailService {
         outbox.enqueue(
                 "booking:" + booking.getId() + ":expired",
                 booking.getCustomer().getEmail(),
-                "Wildpath Safaris | Booking request #" + booking.getId() + " expired",
+                "Msitupath Safaris | Booking request #" + booking.getId() + " expired",
                 "Hello " + booking.getCustomer().getFullName() + ",\n\n"
                         + "Your unconfirmed request for " + booking.getDeparture().getTour().getName()
                         + " has expired. Please submit a new request if you are still interested."

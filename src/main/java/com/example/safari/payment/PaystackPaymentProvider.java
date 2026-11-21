@@ -99,13 +99,13 @@ public class PaystackPaymentProvider implements PaymentProvider {
             );
         }
 
-        String reference = "wildpath-" + bookingType + "-" + bookingId + "-"
+        String reference = "msitupath-" + bookingType + "-" + bookingId + "-"
                 + UUID.randomUUID().toString().replace("-", "");
 
         Map<String, Object> metadata = new LinkedHashMap<>();
         metadata.put("booking_id", bookingId);
         metadata.put("booking_type", bookingType);
-        metadata.put("provider", "wildpath-safaris");
+        metadata.put("provider", "msitupath-safaris");
 
         Map<String, Object> payload = new LinkedHashMap<>();
         payload.put("email", customerEmail.trim());

@@ -22,10 +22,12 @@ import java.util.Objects;
 @Service
 public class PasswordlessAuthService {
 
-    public static final String SESSION_COOKIE = "wildpath_session";
+    public static final String SESSION_COOKIE = "msitupath_session";
     private static final long OTP_EXPIRY_SECONDS = 600;
     private static final long RESEND_WAIT_SECONDS = 60;
     private static final int MAX_OTP_ATTEMPTS = 5;
+    private static final Duration SEND_HOUR_WINDOW = Duration.ofHours(1);
+    private static final Duration SEND_DAY_WINDOW = Duration.ofDays(1);
 
     private final AppUserRepository users;
     private final AuthSessionRepository authSessions;
@@ -34,6 +36,8 @@ public class PasswordlessAuthService {
     private final SecureRandom random = new SecureRandom();
     private final String mailUsername;
     private final long sessionExpirySeconds;
+    private final int maxSendsPerHour;
+    private final int maxSendsPerDay;
 
     public PasswordlessAuthService(
             AppUserRepository users,
@@ -41,7 +45,9 @@ public class PasswordlessAuthService {
             LoginOtpRepository loginOtps,
             JavaMailSender mail,
             @Value("${spring.mail.username:}") String mailUsername,
-            @Value("${app.auth.session-expiry-days:30}") long sessionExpiryDays) {
+            @Value("${app.auth.session-expiry-days:30}") long sessionExpiryDays,
+            @Value("${app.auth.otp.max-sends-per-hour:5}") int maxSendsPerHour,
+            @Value("${app.auth.otp.max-sends-per-day:10}") int maxSendsPerDay) {
         this.users = users;
         this.authSessions = authSessions;
         this.loginOtps = loginOtps;
@@ -50,7 +56,12 @@ public class PasswordlessAuthService {
         if (sessionExpiryDays < 1) {
             throw new IllegalArgumentException("Session expiry must be at least one day.");
         }
+        if (maxSendsPerHour < 1 || maxSendsPerDay < maxSendsPerHour) {
+            throw new IllegalArgumentException("OTP send limits must be positive and the daily limit must be at least the hourly limit.");
+        }
         this.sessionExpirySeconds = Duration.ofDays(sessionExpiryDays).toSeconds();
+        this.maxSendsPerHour = maxSendsPerHour;
+        this.maxSendsPerDay = maxSendsPerDay;
     }
 
     @Transactional
@@ -77,15 +88,38 @@ public class PasswordlessAuthService {
             );
         }
 
+        Instant hourStartedAt = otp.getSendHourStartedAt();
+        int hourCount = otp.getSendHourCount() == null ? 0 : otp.getSendHourCount();
+        if (hourStartedAt == null || !hourStartedAt.plus(SEND_HOUR_WINDOW).isAfter(now)) {
+            hourStartedAt = now;
+            hourCount = 0;
+        }
+        Instant dayStartedAt = otp.getSendDayStartedAt();
+        int dayCount = otp.getSendDayCount() == null ? 0 : otp.getSendDayCount();
+        if (dayStartedAt == null || !dayStartedAt.plus(SEND_DAY_WINDOW).isAfter(now)) {
+            dayStartedAt = now;
+            dayCount = 0;
+        }
+        if (hourCount >= maxSendsPerHour || dayCount >= maxSendsPerDay) {
+            throw new ResponseStatusException(
+                    HttpStatus.TOO_MANY_REQUESTS,
+                    "Too many sign-in codes requested. Please try again later."
+            );
+        }
+
         String code = Integer.toString(100000 + random.nextInt(900000));
         otp.issue(hash(code), now.plusSeconds(OTP_EXPIRY_SECONDS), now);
+        otp.setSendHourStartedAt(hourStartedAt);
+        otp.setSendHourCount(hourCount + 1);
+        otp.setSendDayStartedAt(dayStartedAt);
+        otp.setSendDayCount(dayCount + 1);
         loginOtps.saveAndFlush(otp);
 
         SimpleMailMessage message = new SimpleMailMessage();
         message.setFrom(mailUsername);
         message.setTo(email);
-        message.setSubject("Your Wildpath Safaris sign-in code");
-        message.setText("Your Wildpath Safaris verification code is " + code
+        message.setSubject("Your Msitupath Safaris sign-in code");
+        message.setText("Your Msitupath Safaris verification code is " + code
                 + ". It expires in 10 minutes. If you did not request it, you can ignore this email.");
         try {
             mail.send(message);
@@ -105,7 +139,8 @@ public class PasswordlessAuthService {
                         HttpStatus.UNAUTHORIZED, "Code expired. Request a new code."));
 
         if (otp.getExpiresAt().isBefore(Instant.now()) || otp.getAttempts() >= MAX_OTP_ATTEMPTS) {
-            loginOtps.delete(otp);
+            otp.consume(Instant.now(), MAX_OTP_ATTEMPTS);
+            loginOtps.save(otp);
             throw new ResponseStatusException(
                     HttpStatus.UNAUTHORIZED, "Code expired. Request a new code.");
         }
@@ -118,7 +153,8 @@ public class PasswordlessAuthService {
             loginOtps.save(otp);
             throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Invalid verification code");
         }
-        loginOtps.delete(otp);
+        otp.consume(Instant.now(), MAX_OTP_ATTEMPTS);
+        loginOtps.save(otp);
 
         AppUser user = users.findByEmailIgnoreCase(email)
                 .orElseGet(() -> users.save(Objects.requireNonNull(AppUser.builder()
