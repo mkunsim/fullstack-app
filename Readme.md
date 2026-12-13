@@ -63,11 +63,11 @@ Tests: In-memory H2 database.
 
 # Cloudflare
 
-Cloudflare provides DNS, HTTPS, security, and optional CDN proxying for the public domain safaritours.dpdns.org. It can route visitors to the application while helping block malicious traffic and improving delivery speed. The application already configures this domain for canonical URLs, sitemap links, CORS, and frontend/backend deployment references. Run `cloudflared tunnel run safaritours-tunnel`
+Cloudflare provides DNS, HTTPS, security, and optional CDN proxying for the public domain msitupath.com. It can route visitors to the application while helping block malicious traffic and improving delivery speed. The application already configures this domain for canonical URLs, sitemap links, CORS, and frontend/backend deployment references. Run `cloudflared tunnel run safaritours-tunnel`
 
 # Google Search Console
 
-Google Search Console is a Google tool for monitoring and improving a website’s visibility in search results. It verifies ownership of `safaritours.dpdns.org`, tracks indexing status and search performance, detects crawl or technical issues, and submits `https://safaritours.dpdns.org/sitemap.xml` to help Google discover the application’s pages.
+Google Search Console is a Google tool for monitoring and improving a website’s visibility in search results. It verifies ownership of `msitupath.com`, tracks indexing status and search performance, detects crawl or technical issues, and submits `https://msitupath.com/sitemap.xml` to help Google discover the application’s pages.
 
 
 

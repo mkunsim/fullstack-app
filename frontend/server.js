@@ -16,7 +16,7 @@ const __dirname = path.dirname(__filename);
 const PORT = process.env.PORT || 5173;
 const BACKEND_URL = process.env.BACKEND_URL || "http://backend:8080";
 const SITEMAP_BASE_URL =
-  process.env.SITEMAP_BASE_URL || "https://safaritours.dpdns.org";
+  process.env.SITEMAP_BASE_URL || "https://msitupath.com";
 const distPath = path.join(__dirname, "dist");
 const shareImage = `${SITEMAP_BASE_URL}/media/safari-tours-banner.jpg`;
 const safariToursShareImage = `${SITEMAP_BASE_URL}/media/safari-tours-banner.jpg`;

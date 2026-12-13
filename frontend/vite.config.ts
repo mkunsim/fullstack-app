@@ -3,7 +3,7 @@ import react from '@vitejs/plugin-react'
 import { createSitemapMiddleware } from './sitemap.mjs'
 
 const backendUrl = process.env.BACKEND_PROXY_TARGET ?? 'http://localhost:8080'
-const sitemapBaseUrl = process.env.SITEMAP_BASE_URL ?? 'https://safaritours.dpdns.org'
+const sitemapBaseUrl = process.env.SITEMAP_BASE_URL ?? 'https://msitupath.com'
 const sitemapMiddleware = createSitemapMiddleware(backendUrl, sitemapBaseUrl)
 
 function dynamicSitemapPlugin(): Plugin {

@@ -13,7 +13,7 @@ import ScenicFooter from "./components/ScenicFooter";
 import TourDetailsPage from "./components/TourDetailsPage";
 import type { AddOn, AdminBooking, Booking, CarBooking, SafariCar, Tour, User } from "./types";
 
-const SITE_ORIGIN = "https://safaritours.dpdns.org";
+const SITE_ORIGIN = "https://msitupath.com";
 const WHATSAPP_URL = `https://wa.me/254113098156?text=${encodeURIComponent("Hi, I'm interested in Msitupath safaris.")}`;
 const SAFARI_TOURS_SHARE_IMAGE = "/media/safari-tours-banner.jpg";
 const SAFARI_CARS_SHARE_IMAGE = "/backend-media/pexels-van-poncha-2700528-35718022.jpg";
