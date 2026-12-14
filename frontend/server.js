@@ -134,8 +134,16 @@ app.get("/", serveSpaPage);
 // Serve React production files
 app.use(express.static(distPath));
 
-// Support React Router
-app.get(/.*/, serveSpaPage);
+// Support browser page navigation without returning the app shell for
+// arbitrary probes, missing assets, or clients that did not ask for HTML.
+app.get(/.*/, (req, res, next) => {
+  const accept = req.get("accept") || "";
+  if (req.accepts("html") && /(?:^|,)\s*text\/html(?:\s*;[^,]*)?(?:,|$)/i.test(accept)) {
+    return serveSpaPage(req, res, next);
+  }
+
+  res.status(404).end();
+});
 
 app.listen(PORT, "0.0.0.0", () => {
   console.log(`Safari Tours running on port ${PORT}`);

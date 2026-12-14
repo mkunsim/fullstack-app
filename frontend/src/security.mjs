@@ -1,17 +1,23 @@
 
-import crypto from "node:crypto";
 import { isIP } from "node:net";
 
 // Obvious exploit and sensitive-file probes.
 // Keep your existing blockedPatterns here if you already have a larger list.
 const blockedPatterns = [
-  /(^|\/)\.env(?:$|\/)/i,
-  /(^|\/)\.git(?:$|\/)/i,
+  // Environment files, VCS metadata, and common backup variants. Match the
+  // whole path segment so variants such as .env.production are covered too.
+  /(?:^|\/)\.env[^/]*(?:\/|$)/i,
+  /(?:^|\/)\.git[^/]*(?:\/|$)/i,
+  /(?:^|\/)\.svn(?:\/|$)/i,
+  /(?:^|\/)\.hg(?:\/|$)/i,
   /\/wp-admin(?:\/|$)/i,
   /\/wp-login\.php/i,
+  /\/wp-includes(?:\/|$)/i,
+  /\/wp-content(?:\/|$)/i,
+  /\/wp-json(?:\/|$)/i,
   /\/xmlrpc\.php/i,
   /\/phpmyadmin(?:\/|$)/i,
-  /\/server-status(?:\/|$)/i,
+  /\/server-status(?:\.php)?(?:\/|$)/i,
   /\/etc\/passwd/i,
   /\/proc\/self/i,
   /\.(?:sql|bak|backup|old|orig|swp)(?:$|\?)/i,
@@ -23,16 +29,18 @@ const maliciousUserAgents =
   /sqlmap|nikto|nmap|masscan|zgrab|gobuster|dirbuster|wpscan/i;
 
 function isMalicious(req) {
-  const path = req.originalUrl || req.url || "";
+  const requestUrl = req.originalUrl || req.url || "";
+  let pathname;
 
-  // Reject malformed URL encoding.
+  // Reject malformed URL encoding and inspect the decoded pathname, not the
+  // query string, so encoded traversal and sensitive names are also caught.
   try {
-    decodeURIComponent(path);
+    pathname = decodeURIComponent(new URL(requestUrl, "http://localhost").pathname);
   } catch {
     return true;
   }
 
-  if (blockedPatterns.some((pattern) => pattern.test(path))) {
+  if (blockedPatterns.some((pattern) => pattern.test(pathname))) {
     return true;
   }
 
@@ -92,10 +100,7 @@ function formatUserAgent(userAgent) {
 }
 
 export function requestLogger(req, res, next) {
-  const requestId = crypto.randomUUID();
   const startedAt = Date.now();
-
-  res.setHeader("X-Request-ID", requestId);
 
   res.on("finish", () => {
     const timestamp = new Date().toISOString();

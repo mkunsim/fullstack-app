@@ -5,7 +5,9 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 
 import org.springframework.http.HttpStatus;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.HttpRequestMethodNotSupportedException;
 import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.MissingServletRequestParameterException;
@@ -14,6 +16,7 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.servlet.NoHandlerFoundException;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
 import org.springframework.web.server.ResponseStatusException;
+import jakarta.servlet.http.HttpServletRequest;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -50,6 +53,30 @@ public class GlobalExceptionHandler {
                 HttpStatus.BAD_REQUEST);
     }
 
+    @ExceptionHandler(HttpRequestMethodNotSupportedException.class)
+    public ResponseEntity<Map<String, Object>> handleMethodNotSupported(
+            HttpRequestMethodNotSupportedException ex, HttpServletRequest request) {
+        var supportedMethods = ex.getSupportedHttpMethods();
+        String userAgent = request.getHeader("User-Agent");
+
+        log.warn(
+                "Unsupported API method: method={}, path={}, supportedMethods={}, remoteAddress={}, userAgent={}",
+                request.getMethod(),
+                request.getRequestURI(),
+                supportedMethods,
+                request.getRemoteAddr(),
+                safeLogValue(userAgent));
+
+        HttpHeaders headers = new HttpHeaders();
+        if (supportedMethods != null && !supportedMethods.isEmpty()) {
+            headers.setAllow(supportedMethods);
+        }
+        return ResponseEntity.status(HttpStatus.METHOD_NOT_ALLOWED.value())
+                .headers(headers)
+                .body(errorBody(HttpStatus.METHOD_NOT_ALLOWED.value(), "Method not allowed.",
+                        HttpStatus.METHOD_NOT_ALLOWED));
+    }
+
     @ExceptionHandler(NoHandlerFoundException.class)
     public ResponseEntity<Map<String, Object>> handleNotFound(NoHandlerFoundException ex) {
         return buildError(HttpStatus.NOT_FOUND.value(), "Endpoint not found: " + ex.getRequestURL(),
@@ -80,12 +107,23 @@ public class GlobalExceptionHandler {
     }
 
     private ResponseEntity<Map<String, Object>> buildError(int status, String message, HttpStatus httpStatus) {
+        return ResponseEntity.status(httpStatus.value()).body(errorBody(status, message, httpStatus));
+    }
+
+    private Map<String, Object> errorBody(int status, String message, HttpStatus httpStatus) {
         Map<String, Object> body = new LinkedHashMap<>();
         body.put("timestamp", Instant.now().toString());
         body.put("status", status);
         body.put("error", httpStatus.getReasonPhrase());
         body.put("message", message);
         body.put("path", null);
-        return ResponseEntity.status(httpStatus).body(body);
+        return body;
+    }
+
+    private String safeLogValue(String value) {
+        if (value == null) {
+            return "unknown";
+        }
+        return value.replaceAll("[\\r\\n\\t]", " ");
     }
 }
