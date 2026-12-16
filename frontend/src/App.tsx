@@ -2,7 +2,18 @@ import { useEffect, useRef, useState } from "react";
 import { ArrowLeft, Compass, LogIn, LogOut, Menu, MessageCircle, X } from "lucide-react";
 import { Link, NavLink, Route, Routes, useLocation, useNavigate } from "react-router-dom";
 import * as api from "./api";
+import {
+  buildAnalyticsPageLocation,
+  disableGoogleAnalytics,
+  enableGoogleAnalytics,
+  getAnalyticsPageReferrer,
+  readAnalyticsConsent,
+  storeAnalyticsConsent,
+  trackAnalyticsPageView,
+  type AnalyticsConsent,
+} from "./analytics";
 import AccountPage from "./components/AccountPage";
+import AnalyticsConsentBanner from "./components/AnalyticsConsentBanner";
 import AdminPage, { type AdminCarForm, type AdminDepartureForm, type AdminTourForm } from "./components/AdminPage";
 import CarDetailsPage, { type CarReservation } from "./components/CarDetailsPage";
 import HomePage from "./components/HomePage";
@@ -42,8 +53,10 @@ export default function App() {
   const [cars, setCars] = useState<SafariCar[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-  const [totalHits, setTotalHits] = useState<number | null>(null);
-  const [hitCountUnavailable, setHitCountUnavailable] = useState(false);
+  const [analyticsConsent, setAnalyticsConsent] = useState<AnalyticsConsent>(readAnalyticsConsent);
+  const [totalPageViews, setTotalPageViews] = useState<number | null>(null);
+  const [pageViewCountUnavailable, setPageViewCountUnavailable] = useState(analyticsConsent !== "granted");
+  const [analyticsConsentOpen, setAnalyticsConsentOpen] = useState(analyticsConsent === null);
   const [user, setUser] = useState<User | null>(null);
   const [authMode, setAuthMode] = useState(false);
   const [authForm, setAuthForm] = useState({ email: "", code: "", step: "email" as "email" | "code" });
@@ -62,7 +75,8 @@ export default function App() {
   const [departureForm, setDepartureForm] = useState<AdminDepartureForm>({ tourId: 0, startDate: "", capacity: 10 });
   const [adminCarForm, setAdminCarForm] = useState<AdminCarForm>({ name: "", description: "", destination: "Tanzania", passengerCapacity: 6, dailyRateUsd: 220, guideDailyRateUsd: 75, imageUrl: "" });
   const paymentVerificationStarted = useRef(false);
-  const lastRecordedHitPath = useRef<string | null>(null);
+  const lastRecordedPageViewPath = useRef<string | null>(null);
+  const lastAnalyticsPageLocation = useRef<string | null>(null);
 
   async function refresh() {
     setLoading(true);
@@ -197,12 +211,47 @@ export default function App() {
   }, []);
 
   useEffect(() => {
+    if (analyticsConsent === "granted") {
+      enableGoogleAnalytics();
+    } else if (analyticsConsent === "denied") {
+      disableGoogleAnalytics();
+    }
+  }, [analyticsConsent]);
+
+  useEffect(() => {
+    if (analyticsConsent !== "granted") return;
+
+    const pageLocation = buildAnalyticsPageLocation(location.pathname, location.search);
+    const pageReferrer = getAnalyticsPageReferrer(lastAnalyticsPageLocation.current);
+    trackAnalyticsPageView(pageLocation, pageReferrer);
+    lastAnalyticsPageLocation.current = pageLocation;
+  }, [analyticsConsent, location.pathname]);
+
+  useEffect(() => {
+    if (analyticsConsent !== "granted") return;
+
     const pagePath = location.pathname;
-    if (lastRecordedHitPath.current === pagePath) return;
-    lastRecordedHitPath.current = pagePath;
-    void api.recordSiteHit(pagePath)
-      .then(({ totalCount }) => setTotalHits((current) => Math.max(current ?? 0, totalCount)))
-      .catch(() => setHitCountUnavailable(true));
+    if (lastRecordedPageViewPath.current === pagePath) return;
+    lastRecordedPageViewPath.current = pagePath;
+    void api.recordSiteEvent("page_view", pagePath)
+      .then(({ totalPageViews: count }) => setTotalPageViews((current) => Math.max(current ?? 0, count)))
+      .catch(() => setPageViewCountUnavailable(true));
+  }, [analyticsConsent, location.pathname, location.search]);
+
+  useEffect(() => {
+    const recordClick = (event: MouseEvent) => {
+      if (!(event.target instanceof Element)) return;
+      const control = event.target.closest<HTMLElement>("a, button, [role='button']");
+      if (!control || control.matches(":disabled") || control.getAttribute("aria-disabled") === "true") return;
+
+      const label = control.getAttribute("aria-label")
+        ?? control.getAttribute("title")
+        ?? control.textContent?.replace(/\s+/g, " ").trim();
+      if (label) api.trackSiteEvent("click", location.pathname, label.slice(0, 200));
+    };
+
+    document.addEventListener("click", recordClick);
+    return () => document.removeEventListener("click", recordClick);
   }, [location.pathname]);
 
   useEffect(() => {
@@ -224,8 +273,17 @@ export default function App() {
     async function verifyReturnedPayment() {
       try {
         setNotice("Verifying your Paystack payment...");
-        await api.verifyPayment(paymentReference);
-        setNotice("Payment successful! Your booking is now paid.");
+        const verification = await api.verifyPayment(paymentReference);
+        if (verification.paymentStatus.toUpperCase() === "PAID") {
+          api.trackSiteEvent(
+            "payment_completed",
+            location.pathname,
+            verification.carBookingId ? "vehicle" : "tour"
+          );
+          setNotice("Payment successful! Your booking is now paid.");
+        } else {
+          setNotice(`Payment status: ${verification.paymentStatus}.`);
+        }
         await loadAccount(account);
         navigate(location.pathname, { replace: true });
       } catch (reason) {
@@ -242,6 +300,16 @@ export default function App() {
     setAuthMode(false);
     setNotice(`Welcome, ${account.fullName}`);
     void loadAccount(account);
+    if (account.role === "ADMIN") {
+      navigate("/admin", { replace: true });
+    }
+  }
+
+  function chooseAnalyticsConsent(consent: Exclude<AnalyticsConsent, null>) {
+    storeAnalyticsConsent(consent);
+    setAnalyticsConsent(consent);
+    if (consent === "granted") setPageViewCountUnavailable(false);
+    setAnalyticsConsentOpen(false);
   }
 
   async function submitAuth(event: React.FormEvent<HTMLFormElement>) {
@@ -253,7 +321,9 @@ export default function App() {
         setAuthForm({ ...authForm, step: "code" });
         setNotice("A verification code has been sent if email delivery is configured.");
       } else {
-        saveUser(await api.verifyCode(authForm.email, authForm.code));
+        const account = await api.verifyCode(authForm.email, authForm.code);
+        api.trackSiteEvent("sign_in_completed", location.pathname, "email_code");
+        saveUser(account);
       }
     } catch (reason) {
       setNotice(reason instanceof Error ? reason.message : "Sign-in failed");
@@ -262,9 +332,10 @@ export default function App() {
     }
   }
 
-  async function submitBooking(_tour: Tour, departureId: number, guests: number, customerName: string, customerEmail: string, addonIds: number[]) {
+  async function submitBooking(tour: Tour, departureId: number, guests: number, customerName: string, customerEmail: string, addonIds: number[]) {
     try {
       const booking = await api.createBooking(departureId, guests, customerName, customerEmail, addonIds);
+      api.trackSiteEvent("booking_completed", location.pathname, tour.name);
       setNotice(`Booking request #${booking.id} saved. Mwanza (Tours): +254 722 373721. Chiku (Driver): +254 720 810062. Sign in later with an email code to view bookings.`);
       await refresh();
     } catch (reason) {
@@ -285,6 +356,7 @@ export default function App() {
         customerName: reservation.fullName,
         customerEmail: reservation.email,
       });
+      api.trackSiteEvent("vehicle_booking_completed", location.pathname, String(reservation.carId));
       setNotice(`Car booking request #${booking.id} saved. Driver included; ${booking.guideIncluded ? "guide added" : "no guide added"}. Mwanza (Tours): +254 722 373721. Chiku (Driver): +254 720 810062. You can verify your email later to view bookings.`);
     } catch (reason) {
       setNotice(reason instanceof Error ? reason.message : "Car booking failed");
@@ -559,7 +631,17 @@ export default function App() {
           <span>WhatsApp</span>
         </a>
       )}
-      <ScenicFooter totalHits={totalHits} hitCountUnavailable={hitCountUnavailable} />
+      <ScenicFooter
+        totalPageViews={totalPageViews}
+        pageViewCountUnavailable={pageViewCountUnavailable}
+        onOpenAnalyticsSettings={() => setAnalyticsConsentOpen(true)}
+      />
+      {analyticsConsentOpen && <AnalyticsConsentBanner
+        canDismiss={analyticsConsent !== null}
+        onAccept={() => chooseAnalyticsConsent("granted")}
+        onDecline={() => chooseAnalyticsConsent("denied")}
+        onDismiss={() => setAnalyticsConsentOpen(false)}
+      />}
     </div>
   );
 }

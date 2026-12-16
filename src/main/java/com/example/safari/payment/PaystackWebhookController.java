@@ -64,7 +64,8 @@ public class PaystackWebhookController {
             return ResponseEntity.ok("Webhook processed");
         } catch (Exception ex) {
             // Non-2xx prompts Paystack to retry; avoid acknowledging an unprocessed event.
-            log.error("Paystack webhook processing failed", ex);
+            log.error("Paystack webhook processing failed: {}: {}",
+                    ex.getClass().getSimpleName(), ex.getMessage());
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
                     .body("Webhook processing failed");
         }

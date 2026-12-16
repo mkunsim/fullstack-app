@@ -23,6 +23,7 @@ export default function EnquiryForm({ itemType, itemName }: EnquiryFormProps) {
     setError("");
     try {
       const result = await api.submitEnquiry({ name, email, itemType, itemName, message });
+      api.trackSiteEvent("enquiry_submitted", window.location.pathname, `${itemType}: ${itemName}`);
       setSent(true);
       setSuccessMessage(result.message);
     } catch (reason) {

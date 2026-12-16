@@ -178,16 +178,16 @@ test("customer can book a tour, sign in, and use the mobile menu without initiat
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto("/safari-tours");
   await expect(page.getByRole("heading", { name: "Choose your adventure." })).toBeVisible();
-  const hitResponse = await page.evaluate(async () => {
-    const response = await fetch("/api/hits", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ pagePath: "/e2e-hit-counter" }),
-    });
-    return { status: response.status, body: await response.json() as { totalCount: number } };
+  const pageViewResponse = await request.post("http://127.0.0.1:18080/api/events", {
+    headers: { "User-Agent": "Mozilla/5.0 (compatible; E2E Browser)" },
+    data: {
+      eventType: "page_view",
+      pagePath: "/e2e-page-view",
+      sessionId: "11111111-1111-4111-8111-111111111111",
+    },
   });
-  expect(hitResponse.status).toBe(200);
-  expect(hitResponse.body.totalCount).toBeGreaterThan(0);
+  expect(pageViewResponse.status()).toBe(202);
+  expect((await pageViewResponse.json() as { totalPageViews: number }).totalPageViews).toBeGreaterThan(0);
   await createBooking(page, customerEmail, "Playwright Traveller");
   await expect(page.getByRole("status")).toContainText("Booking request #");
 

@@ -28,6 +28,9 @@ const blockedPatterns = [
 const maliciousUserAgents =
   /sqlmap|nikto|nmap|masscan|zgrab|gobuster|dirbuster|wpscan/i;
 
+const crawlerUserAgents =
+  /\b[\w.-]*(?:bot|crawler|spider)\b|facebookexternalhit|meta-externalagent|bingpreview|headlesschrome|lighthouse|googleother|google-inspectiontool/i;
+
 function isMalicious(req) {
   const requestUrl = req.originalUrl || req.url || "";
   let pathname;
@@ -103,6 +106,11 @@ export function requestLogger(req, res, next) {
   const startedAt = Date.now();
 
   res.on("finish", () => {
+    // Missing-path probes are common and provide little operational value.
+    if (res.statusCode === 404) {
+      return;
+    }
+
     const timestamp = new Date().toISOString();
     // The frontend is reached through Cloudflare Tunnel in production. Only
     // trust this header when the published origin port is restricted to localhost.
@@ -110,17 +118,20 @@ export function requestLogger(req, res, next) {
     const clientIp = cloudflareIp && isIP(cloudflareIp) ? cloudflareIp : req.ip;
     const duration = Date.now() - startedAt;
 
-    console.log(
-      JSON.stringify({
-        ip: clientIp,
-        method: req.method,
-        path: req.originalUrl,
-        status: res.statusCode,
-        durationMs: duration,
-        timestamp,
-        userAgent: formatUserAgent(req.get("user-agent") || "unknown"),
-      })
-    );
+    const userAgent = req.get("user-agent") || "unknown";
+    if (!crawlerUserAgents.test(userAgent)) {
+      console.log(
+        JSON.stringify({
+          ip: clientIp,
+          method: req.method,
+          path: req.originalUrl,
+          status: res.statusCode,
+          durationMs: duration,
+          timestamp,
+          userAgent: formatUserAgent(userAgent),
+        })
+      );
+    }
   });
 
   next();

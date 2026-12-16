@@ -1,4 +1,9 @@
 import type { AddOn, AdminBooking, Booking, CarBooking, CarBookingRequest, SafariCar, Tour, User } from "./types";
+import {
+  buildAnalyticsPageLocation,
+  createSiteEventMetadata,
+  readAnalyticsConsent,
+} from "./analytics";
 
 const API = import.meta.env.VITE_API_URL ?? "/api";
 
@@ -19,11 +24,42 @@ async function read<T>(response: Response): Promise<T> {
 }
 
 export const getTours = () => request(`${API}/tours`).then((r) => read<Tour[]>(r));
-export const recordSiteHit = (pagePath: string) => request(`${API}/hits`, {
-  method: "POST",
-  headers: headers(true),
-  body: JSON.stringify({ pagePath }),
-}).then((r) => read<{ totalCount: number }>(r));
+export type SiteEventType = "page_view" | "click" | "booking_completed" | "vehicle_booking_completed"
+  | "enquiry_submitted" | "review_submitted" | "sign_in_completed" | "payment_completed";
+
+export const recordSiteEvent = (
+  eventType: SiteEventType,
+  pagePath: string,
+  target?: string,
+) => {
+  if (readAnalyticsConsent() !== "granted") {
+    return Promise.reject(new Error("Analytics consent is required to record site events."));
+  }
+
+  const pageLocation = buildAnalyticsPageLocation(pagePath, window.location.search);
+  const metadata = createSiteEventMetadata(pageLocation);
+  if (!metadata) {
+    return Promise.reject(new Error("Analytics consent is required to record site events."));
+  }
+
+  return request(`${API}/events`, {
+    method: "POST",
+    headers: headers(true),
+    body: JSON.stringify({
+      eventType,
+      pagePath,
+      target,
+      ...metadata,
+    }),
+  }).then((r) => read<{ totalPageViews: number }>(r));
+};
+
+export function trackSiteEvent(eventType: SiteEventType, pagePath: string, target?: string): void {
+  if (readAnalyticsConsent() !== "granted") return;
+  void recordSiteEvent(eventType, pagePath, target).catch((reason: unknown) => {
+    console.warn(`Could not record ${eventType} site event`, reason);
+  });
+}
 export const sendCode = (email: string) => request(`${API}/auth/send-code`, {
   method: "POST",
   headers: headers(true),

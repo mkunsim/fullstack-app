@@ -159,7 +159,7 @@ export default function AdminPage(props: AdminPageProps) {
         <p>Anne (Assistant): <a href="tel:+254717566784">+254 717 566784</a></p>
       </section>
       {notice && <div className="notice" role="status">{notice}</div>}
-      <div className="admin-grid">
+      <div className="two-column-grid">
         <section className="panel">
           <h3>{editingTourId === null ? "Create experience" : "Edit experience"}</h3>
           <form className="stack-form" onSubmit={submitTourForm}>

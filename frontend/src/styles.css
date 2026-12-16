@@ -946,121 +946,57 @@ button:disabled {
   background: #352e22;
 }
 
-.review-backdrop {
-  z-index: 110;
-}
-
-.review-modal {
-  position: relative;
-  width: min(100%, 440px);
-  max-height: calc(100vh - 40px);
-  overflow-y: auto;
-  padding: 22px 24px;
-  border: 1px solid #dadce0;
-  border-radius: 14px;
-  background: #fff;
-  box-shadow: var(--shadow-medium);
-  color: #202124;
-}
-
-.review-modal h2 {
-  margin: 0 32px 16px;
-  color: #202124;
-  font-size: 1rem;
-  font-weight: 500;
-  text-align: center;
-}
-
-.review-form {
-  display: grid;
-  gap: 10px;
-}
-
-.review-prompt {
-  margin: 0;
-  color: #5f6368;
-  text-align: center;
-}
-
-.review-stars {
-  display: flex;
-  justify-content: center;
-  gap: 7px;
-  margin-bottom: 2px;
-}
-
-.review-stars button {
-  min-width: 34px;
-  padding: 0;
-  border: 0;
-  background: transparent;
-  color: #80868b;
-  font-size: 1.65rem;
-  line-height: 1.2;
-}
-
-.review-stars button.selected {
-  color: #fbbc04;
-}
-
-.review-label {
-  margin-bottom: -5px;
-  color: #5f6368;
-  font-size: 0.84rem;
-}
-
-.review-form textarea {
-  width: 100%;
-  min-height: 88px;
-  padding: 11px 12px;
-  border: 1px solid #80868b;
-  border-radius: 4px;
-  background: #fff;
-  color: #202124;
-  resize: vertical;
-}
-
-.review-form textarea:focus {
-  border-color: #1a73e8;
-  outline: 2px solid #1a73e8;
-  outline-offset: -2px;
-}
-
-.review-actions {
-  display: flex;
-  justify-content: flex-end;
-  gap: 8px;
-  margin-top: 2px;
-}
-
-.review-actions button {
-  min-height: 38px;
-  padding: 8px 14px;
-}
-
-.review-error {
-  margin: 0;
-  color: var(--color-danger);
-  font-size: 0.85rem;
-}
-
-.review-success {
-  display: grid;
-  justify-items: center;
-  gap: 14px;
-  padding-block: 16px;
-  text-align: center;
-}
-
-.review-success p {
-  margin: 0;
-  color: #5f6368;
-}
-
 .scenic-footer-content .visit-count {
   display: flex;
   align-items: center;
   gap: 8px;
+}
+
+.scenic-footer-content .footer-analytics-settings {
+  justify-self: start;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: rgba(255, 255, 255, 0.72);
+  font-size: 0.67rem;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.analytics-consent-banner {
+  position: fixed;
+  z-index: 90;
+  bottom: 20px;
+  left: 50%;
+  width: min(560px, calc(100vw - 32px));
+  padding: 18px;
+  transform: translateX(-50%);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-medium);
+  background: var(--color-white);
+  box-shadow: var(--shadow-medium);
+}
+
+.analytics-consent-banner h2 {
+  margin: 0 0 6px;
+  color: var(--color-charcoal);
+  font-size: 1.05rem;
+}
+
+.analytics-consent-banner p {
+  margin: 0;
+  color: var(--color-muted);
+  font-size: 0.8rem;
+  line-height: 1.5;
+}
+
+.analytics-consent-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 14px;
 }
 
 .visit-count-icon {
@@ -1284,6 +1220,97 @@ button:disabled {
 .no-departure {
   padding-top: 10px;
   font-size: 0.8rem;
+}
+
+.account-team-summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 42px;
+  padding-inline: 10px;
+}
+
+.account-team-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--color-charcoal);
+  font-family: var(--font-display);
+  font-size: 0.95rem;
+}
+
+.account-team-label svg {
+  color: var(--color-gold-dark);
+}
+
+.account-team-people {
+  display: inline-flex;
+  min-width: 0;
+  align-items: center;
+  gap: 8px;
+}
+
+.account-team-avatars {
+  display: inline-flex;
+  flex: 0 0 auto;
+  padding-left: 6px;
+}
+
+.account-team-avatars img {
+  width: 24px;
+  height: 24px;
+  flex: 0 0 24px;
+  border: 2px solid var(--color-white);
+  border-radius: 50%;
+  background: var(--color-white);
+  object-fit: cover;
+}
+
+.account-team-avatars img + img {
+  margin-left: -7px;
+}
+
+.account-team-names {
+  color: var(--color-muted);
+  font-size: 0.73rem;
+  text-align: right;
+  white-space: nowrap;
+}
+
+@media (max-width: 480px) {
+  .account-team-summary {
+    gap: 8px;
+    padding-inline: 0;
+  }
+
+  .account-team-label {
+    gap: 5px;
+    font-size: 0.82rem;
+  }
+
+  .account-team-people {
+    gap: 5px;
+  }
+
+  .account-team-avatars {
+    padding-left: 5px;
+  }
+
+  .account-team-avatars img {
+    width: 20px;
+    height: 20px;
+    flex-basis: 20px;
+    border-width: 1px;
+  }
+
+  .account-team-avatars img + img {
+    margin-left: -6px;
+  }
+
+  .account-team-names {
+    font-size: 0.65rem;
+  }
 }
 
 .car-inclusion {
@@ -1727,7 +1754,7 @@ button:disabled {
   color: var(--color-muted);
 }
 
-/* Customer account and sign-in */
+/* Sign-in page */
 .account-signin {
   max-width: 700px;
   margin-inline: auto;
@@ -1764,11 +1791,6 @@ button:disabled {
   margin-top: 10px;
 }
 
-.account-bookings {
-  display: grid;
-  gap: 20px;
-}
-
 .role-tag {
   display: inline-flex;
   align-items: center;
@@ -1781,8 +1803,8 @@ button:disabled {
   letter-spacing: 0.09em;
 }
 
-/* Administrator dashboard */
-.admin-grid {
+/* Shared two-column layout */
+.two-column-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   align-items: start;
@@ -2335,6 +2357,19 @@ td small {
     gap: 12px;
   }
 
+  .analytics-consent-banner {
+    bottom: 84px;
+    padding: 16px;
+  }
+
+  .analytics-consent-actions {
+    justify-content: stretch;
+  }
+
+  .analytics-consent-actions button:not(.text-link) {
+    flex: 1;
+  }
+
   .whatsapp-button {
     right: 16px;
     bottom: 16px;
@@ -2457,6 +2492,10 @@ td small {
      Account pages
      ------------------------------------------------------- */
 
+  .account-page {
+    padding-inline: 0;
+  }
+
   /* Sign-in panel */
   .account-page--signed-out {
     grid-template-columns: minmax(0, 1fr);
@@ -2467,14 +2506,8 @@ td small {
     margin-bottom: 0;
   }
 
-  .account-signin,
-  .account-bookings .panel {
+  .account-signin {
     padding: 17px;
-  }
-
-  /* Booking cards */
-  .account-bookings {
-    gap: 16px;
   }
 
   .table-scroll {
@@ -2494,8 +2527,8 @@ td small {
      Admin dashboard
      ------------------------------------------------------- */
 
-  /* Admin grid becomes single column */
-  .admin-grid {
+  /* Shared grids become single column */
+  .two-column-grid {
     grid-template-columns: minmax(0, 1fr);
     gap: 16px;
   }
@@ -2510,7 +2543,7 @@ td small {
   }
 
   /* Forms */
-  .admin-grid .form-row {
+  .two-column-grid .form-row {
     grid-template-columns: minmax(0, 1fr);
   }
 
@@ -2561,11 +2594,6 @@ td small {
   /* Modal spacing */
   .modal {
     padding: 28px 20px;
-  }
-
-  .review-modal {
-    max-height: calc(100dvh - 24px);
-    padding: 20px 18px;
   }
 
   /* Modal scrolling */
