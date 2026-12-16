@@ -108,6 +108,13 @@ public class BookingController {
             );
         }
 
+        if (departure.getTour().isOnDemand()) {
+            throw new ResponseStatusException(
+                    HttpStatus.CONFLICT,
+                    "This tour is on demand and cannot be booked as a fixed-price reservation."
+            );
+        }
+
         if (request.guests() > departure.getAvailableGuests()) {
             throw new ResponseStatusException(
                     HttpStatus.CONFLICT,
@@ -202,6 +209,9 @@ public class BookingController {
                         .departure(departure)
                         .guests(request.guests())
                         .totalAmount(total)
+                        .analyticsSessionId(request.attribution() == null ? null : request.attribution().sessionId())
+                        .marketingSource(request.attribution() == null ? null : request.attribution().source())
+                        .marketingMedium(request.attribution() == null ? null : request.attribution().medium())
                         .build()
         );
 

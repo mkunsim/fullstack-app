@@ -32,10 +32,13 @@ export default function SafariToursPage({
   const [destination, setDestination] = useState(() => searchParams.get("destination") ?? "");
   const [sort, setSort] = useState<CatalogSort>("recommended");
   const [page, setPage] = useState(1);
+  const [onDemandOpen, setOnDemandOpen] = useState(false);
   const pageSize = 6;
-  const destinations = [...new Set(tours.map((tour) => tour.destination))].sort();
-  const filteredTours = useMemo(() => filterCatalog(tours, query, destination, sort, (tour) => tour.pricePerPerson),
-  [tours, destination, query, sort]);
+  const regularTours = useMemo(() => tours.filter((tour) => !tour.onDemand), [tours]);
+  const onDemandTours = useMemo(() => tours.filter((tour) => tour.onDemand), [tours]);
+  const destinations = [...new Set(regularTours.map((tour) => tour.destination))].sort();
+  const filteredTours = useMemo(() => filterCatalog(regularTours, query, destination, sort, (tour) => tour.pricePerPerson ?? Number.MAX_SAFE_INTEGER),
+  [regularTours, destination, query, sort]);
   const pageCount = Math.max(1, Math.ceil(filteredTours.length / pageSize));
   const currentPage = Math.min(page, pageCount);
   const visibleTours = paginate(filteredTours, currentPage, pageSize);
@@ -54,12 +57,48 @@ export default function SafariToursPage({
     setPage(1);
   }, [searchParams]);
 
+  useEffect(() => {
+    if (!onDemandOpen) return;
+
+    function closeOnEscape(event: KeyboardEvent) {
+      if (event.key === "Escape") setOnDemandOpen(false);
+    }
+
+    document.addEventListener("keydown", closeOnEscape);
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.removeEventListener("keydown", closeOnEscape);
+      document.body.style.overflow = "";
+    };
+  }, [onDemandOpen]);
+
   return (
     <main className="catalog page-catalog">
       <div className="section-head">
         <div><span className="eyebrow dark">CURATED EAST AFRICAN SAFARI TOURS</span><h2>Choose your <em>adventure.</em></h2></div>
         <p>Prices shown in USD.<br />Departures subject to availability.</p>
       </div>
+      <div className="safari-category-selector" aria-label="Safari tour category">
+        <button type="button" className="safari-category-tab active" aria-current="page">
+          Regular Safaris
+        </button>
+        <button type="button" className="safari-category-tab" onClick={() => setOnDemandOpen(true)}>
+          On-Demand Safaris
+          {onDemandTours.length > 0 && <span>{onDemandTours.length}</span>}
+        </button>
+      </div>
+      {onDemandTours.length > 0 && (
+        <section className="on-demand-promo">
+          <div>
+            <span className="eyebrow dark">PERSONALISED ITINERARY REQUESTS</span>
+            <h3>Looking for a personalised safari experience?</h3>
+            <p>Discover exclusive on-demand safaris with itineraries and pricing tailored to you.</p>
+          </div>
+          <button type="button" className="primary-btn" onClick={() => setOnDemandOpen(true)}>
+            Explore On-Demand Safaris <ArrowRight size={16} />
+          </button>
+        </section>
+      )}
       {notice && <div className="notice" role="status"><span>{notice}</span><button onClick={dismissNotice} aria-label="Dismiss">×</button></div>}
       {error && <div className="notice error" role="alert">{error}. Check that the backend and PostgreSQL are running.</div>}
       {!loading && tours.length > 0 && <div className="catalog-controls">
@@ -77,7 +116,7 @@ export default function SafariToursPage({
                 <div className="location"><Compass size={13} />{tour.destination}</div>
                 <h3>{tour.name}</h3>
                 <p>{tour.description}</p>
-                <div className="tour-meta"><span><CalendarDays size={14} />{tour.durationDays} days</span><strong>{money(tour.pricePerPerson)} <small>/ person</small></strong></div>
+                <div className="tour-meta"><span><CalendarDays size={14} />{tour.durationDays} days</span><strong>{tour.onDemand ? "Price on request" : <>{money(tour.pricePerPerson ?? 0)} <small>/ person</small></>}</strong></div>
                 <div className="departure-list">
                   <b>UPCOMING DEPARTURES</b>
                   {tour.departures?.length ? tour.departures.slice(0, 3).map((departure) => (
@@ -97,6 +136,49 @@ export default function SafariToursPage({
         <span>Page {currentPage} of {pageCount}</span>
         <button type="button" className="outline-btn" disabled={currentPage === pageCount} onClick={() => setPage(currentPage + 1)}>Next</button>
       </nav>}
+      {onDemandOpen && (
+        <div className="backdrop" role="presentation" onMouseDown={(event) => {
+          if (event.target === event.currentTarget) setOnDemandOpen(false);
+        }}>
+          <section className="modal on-demand-modal" role="dialog" aria-modal="true" aria-labelledby="on-demand-title">
+            <button type="button" className="close" aria-label="Close on-demand safaris" onClick={() => setOnDemandOpen(false)}>×</button>
+            <span className="eyebrow dark">PERSONALISED SAFARI EXPERIENCES</span>
+            <h2 id="on-demand-title">On-Demand Safaris</h2>
+            <p>Explore specially selected itineraries. Each trip is priced individually based on your dates, group size and preferences.</p>
+            {onDemandTours.length ? (
+              <div className="tour-grid">
+                {onDemandTours.map((tour, index) => (
+                  <CardItem
+                    key={tour.id}
+                    ariaLabel={`View on-demand safari ${tour.name}`}
+                    onActivate={() => {
+                      setOnDemandOpen(false);
+                      navigate(`/safari-tours/${tour.id}`);
+                    }}
+                  >
+                    <div className="tour-photo"><img src={tour.imageUrl} alt={tour.name} /><span>{String(index + 1).padStart(2, "0")}</span></div>
+                    <div className="tour-body">
+                      <div className="location"><Compass size={13} />{tour.destination}</div>
+                      <h3>{tour.name}</h3>
+                      <p>{tour.description}</p>
+                      <div className="tour-meta"><span><CalendarDays size={14} />{tour.durationDays} days</span><strong>Price on request</strong></div>
+                      <div className="departure-list">
+                        <b>PERSONALISED DEPARTURES</b>
+                        {tour.departures?.length ? tour.departures.slice(0, 3).map((departure) => (
+                          <div className="departure" key={departure.id}>
+                            <span>{new Date(`${departure.startDate}T12:00:00`).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}<small>{departure.availableGuests} places left</small></span>
+                            <Link to={`/safari-tours/${tour.id}`} onClick={() => setOnDemandOpen(false)}>Details <ArrowRight size={14} /></Link>
+                          </div>
+                        )) : <p className="no-departure">Availability on request.</p>}
+                      </div>
+                    </div>
+                  </CardItem>
+                ))}
+              </div>
+            ) : <p>No on-demand safaris are available yet.</p>}
+          </section>
+        </div>
+      )}
     </main>
   );
 }

@@ -31,7 +31,7 @@ public class CorsConfig {
                 registry.addMapping("/api/**")
                     .allowedOrigins("http://localhost:5173",
                         "https://safaritours.dpdns.org",
-                        "https://msitupath.com",
+                        "https://msitupath.com","https://www.msitupath.com",
                         frontendUrl)
                     .allowedMethods("GET", "POST", "PUT", "DELETE", "OPTIONS")
                     .allowedHeaders("*")

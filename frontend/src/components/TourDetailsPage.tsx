@@ -2,6 +2,7 @@ import { CalendarDays, Compass, ChevronDown } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import EnquiryForm from "./EnquiryForm";
+import { trackSiteEvent } from "../analytics";
 import type { Tour } from "../types";
 
 function formatUsd(amount: number): string {
@@ -31,9 +32,11 @@ export default function TourDetailsPage({ tours, loading, onBook }: TourDetailsP
   const [searchQuery, setSearchQuery] = useState("");
   const [busy, setBusy] = useState(false);
   const addonsRef = useRef<HTMLElement>(null);
+  const bookingStartTracked = useRef(false);
 
   useEffect(() => {
     setSelectedAddonIds([]);
+    bookingStartTracked.current = false;
   }, [tourId]);
 
   useEffect(() => {
@@ -63,9 +66,18 @@ export default function TourDetailsPage({ tours, loading, onBook }: TourDetailsP
   const selectedDeparture = availableDepartures.find((item) => item.id === departureId);
   const selectedAddons = availableAddons.filter((item) => selectedAddonIds.includes(item.id));
   const addonTotal = selectedAddons.reduce((total, item) => total + item.price, 0);
-  const totalPrice = selectedTour.pricePerPerson * guests + addonTotal;
+  const totalPrice = selectedTour.onDemand
+    ? null
+    : (selectedTour.pricePerPerson ?? 0) * guests + addonTotal;
+  function trackBookingStart() {
+    if (bookingStartTracked.current) return;
+    bookingStartTracked.current = true;
+    trackSiteEvent("booking_started", window.location.pathname, selectedTour.name);
+  }
+
   async function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (selectedTour.onDemand) return;
     if (!selectedDeparture) return;
     setBusy(true);
     try {
@@ -83,21 +95,23 @@ export default function TourDetailsPage({ tours, loading, onBook }: TourDetailsP
           <div className="location"><Compass size={14} />{tour.destination}</div>
           <h1>{tour.name}</h1>
           <p>{tour.description}</p>
-          <div className="detail-facts"><span><CalendarDays size={16} />{tour.durationDays} days</span><strong>${tour.pricePerPerson} <small>per person</small></strong></div>
+          <div className="detail-facts"><span><CalendarDays size={16} />{tour.durationDays} days</span><strong>{tour.onDemand ? "Price on request" : <>${tour.pricePerPerson ?? 0} <small>per person</small></>}</strong></div>
         </div>
         <section className="panel detail-booking">
           <h2>Request {tour.name}</h2>
-          {availableDepartures.length ? (
-            <form className="stack-form" onSubmit={(event) => void submit(event)}>
+          {tour.onDemand ? (
+            <p>This safari requires a personalized quotation. Send an enquiry to confirm availability and pricing.</p>
+          ) : availableDepartures.length ? (
+            <form className="stack-form" onFocusCapture={trackBookingStart} onSubmit={(event) => void submit(event)}>
               <label>Departure date<select required value={departureId || ""} onChange={(event) => { const selected = availableDepartures.find((item) => item.id === Number(event.target.value)); setDepartureId(Number(event.target.value)); if (selected) setGuests(Math.min(2, selected.availableGuests)); }}>
                 <option value="" disabled>Select a departure</option>
                 {availableDepartures.map((item) => <option key={item.id} value={item.id}>{new Date(`${item.startDate}T12:00:00`).toLocaleDateString()} · {item.availableGuests} places</option>)}
               </select></label>
               <label>Guests<input required type="number" min={1} max={selectedDeparture?.availableGuests ?? 1} value={guests} onChange={(event) => setGuests(Number(event.target.value))} /></label>
-              <div className="booking-price-summary" aria-live="polite">
+              {!tour.onDemand && <div className="booking-price-summary" aria-live="polite">
                 <span>Safari tour ({guests} {guests === 1 ? "guest" : "guests"})</span>
-                <strong>USD {totalPrice.toFixed(2)}</strong>
-              </div>
+                <strong>USD {(totalPrice ?? 0).toFixed(2)}</strong>
+              </div>}
               <label>Full name<input required maxLength={120} value={customerName} onChange={(event) => setCustomerName(event.target.value)} /></label>
               <label>Email<input required type="email" maxLength={254} value={customerEmail} onChange={(event) => setCustomerEmail(event.target.value)} /></label>
               <p className="booking-contact-note">Mwanza (Tours) and Chiku (Driver): their email addresses and phone numbers will be available after the booking is made.</p>

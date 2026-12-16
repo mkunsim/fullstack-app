@@ -4,6 +4,7 @@ package com.example.safari.booking;
 import com.example.safari.operator.OperatorEmailService;
 import com.example.safari.security.*;
 import com.example.safari.tour.*;
+import com.example.safari.tracker.MarketingAttribution;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -99,6 +100,28 @@ class BookingControllerTest {
     // ==========================================
 
     @Test
+    void onDemandTourCannotBeSubmittedAsFixedPriceBooking() {
+        tour.setOnDemand(true);
+        tour.setPricePerPerson(null);
+
+        when(departures.findByIdForUpdate(7L))
+                .thenReturn(Optional.of(departure));
+
+        ResponseStatusException exception = assertThrows(
+                ResponseStatusException.class,
+                () -> controller.create(new BookingRequest(
+                        7L,
+                        2,
+                        "Test Traveller",
+                        "traveller@example.com"
+                ))
+        );
+
+        assertEquals(HttpStatus.CONFLICT, exception.getStatusCode());
+        verifyNoInteractions(users, bookings);
+    }
+
+    @Test
     @SuppressWarnings("null") // Mockito matchers return null as a sentinel during stubbing.
     void customerSubmissionCreatesPendingUnpaidBookingAndNotifiesBothParties()
             throws Exception {
@@ -119,7 +142,16 @@ class BookingControllerTest {
                         7L,
                         2,
                         "Test Traveller",
-                        " Traveller@Example.com "
+                        " Traveller@Example.com ",
+                        List.of(),
+                        new MarketingAttribution(
+                                "22222222-2222-4222-8222-222222222222",
+                                "facebook",
+                                "social",
+                                "utm",
+                                null,
+                                "en-GB"
+                        )
                 )
         );
 
@@ -137,6 +169,9 @@ class BookingControllerTest {
         Booking savedBooking = captor.getValue();
 
         assertEquals(BookingStatus.PENDING, savedBooking.getStatus());
+        assertEquals("facebook", savedBooking.getMarketingSource());
+        assertEquals("social", savedBooking.getMarketingMedium());
+        assertEquals("22222222-2222-4222-8222-222222222222", savedBooking.getAnalyticsSessionId());
 
         assertEquals(
                 com.example.safari.payment.PaymentStatus.UNPAID,

@@ -3,6 +3,7 @@ package com.example.safari.booking;
 import com.example.safari.payment.PaymentStatus;
 import com.example.safari.security.AppUser;
 import com.example.safari.tour.Departure;
+import com.example.safari.tracker.MarketingAttribution;
 import jakarta.persistence.*;
 import lombok.*;
 import java.math.BigDecimal;
@@ -12,10 +13,10 @@ import java.util.ArrayList;
 import java.util.List;
 
 @Entity
-@Table(name = "bookings", indexes = @Index(
-        name = "idx_bookings_status_created_at",
-        columnList = "status,created_at"
-))
+@Table(name = "bookings", indexes = {
+        @Index(name = "idx_bookings_status_created_at", columnList = "status,created_at"),
+        @Index(name = "idx_bookings_analytics_session", columnList = "analytics_session_id")
+})
 @Data
 @Getter
 @Setter
@@ -94,6 +95,16 @@ public class Booking {
 
     @Column(length = 128)
     private String paymentReference;
+
+    @Column(name = "analytics_session_id", length = 36)
+    private String analyticsSessionId;
+
+
+    @Column(name = "marketing_source", length = 200)
+    private String marketingSource;
+
+    @Column(name = "marketing_medium", length = 200)
+    private String marketingMedium;
 
     @Column(length = 255)
     private String paymentCheckoutUrl;
@@ -182,6 +193,13 @@ public class Booking {
     public void setPaymentReference(String paymentReference) { this.paymentReference = paymentReference; }
     public void setPaymentCheckoutUrl(String paymentCheckoutUrl) { this.paymentCheckoutUrl = paymentCheckoutUrl; }
     public void setPaymentCurrency(String paymentCurrency) { this.paymentCurrency = paymentCurrency; }
+
+    public void setMarketingAttribution(MarketingAttribution attribution) {
+        if (attribution == null) return;
+        this.analyticsSessionId = attribution.sessionId();
+        this.marketingSource = attribution.source();
+        this.marketingMedium = attribution.medium();
+    }
 
     public void addAddOn(AddOn addon) {
         addons.add(addon);

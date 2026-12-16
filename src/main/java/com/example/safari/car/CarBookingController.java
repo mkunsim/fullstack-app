@@ -1,5 +1,6 @@
 package com.example.safari.car;
 
+import com.example.safari.tracker.MarketingAttribution;
 import com.example.safari.security.AppUser;
 import com.example.safari.security.AppUserRepository;
 import com.example.safari.security.PasswordlessAuthService;
@@ -44,7 +45,15 @@ public class CarBookingController {
             @NotNull @Future LocalDate endDate, @NotBlank @Size(max = 180) String pickupLocation,
             @NotBlank @Size(max = 180) String dropoffLocation, @Min(1) @Max(30) int passengers,
             boolean guideIncluded, @NotBlank @Size(max = 120) String customerName,
-            @NotBlank @Email @Size(max = 254) String customerEmail) {}
+            @NotBlank @Email @Size(max = 254) String customerEmail,
+            @Valid MarketingAttribution attribution) {
+        public CarBookingRequest(long carId, LocalDate startDate, LocalDate endDate,
+                String pickupLocation, String dropoffLocation, int passengers, boolean guideIncluded,
+                String customerName, String customerEmail) {
+            this(carId, startDate, endDate, pickupLocation, dropoffLocation, passengers,
+                    guideIncluded, customerName, customerEmail, null);
+        }
+    }
 
     public record CarBookingView(Long id, String carName, String destination, LocalDate startDate, LocalDate endDate,
             String pickupLocation, String dropoffLocation, int passengers, boolean driverIncluded,
@@ -124,6 +133,9 @@ public class CarBookingController {
                 .status(CarBookingStatus.PENDING.name())
                 .guideIncluded(request.guideIncluded())
                 .totalAmount(total)
+                .analyticsSessionId(request.attribution() == null ? null : request.attribution().sessionId())
+                .marketingSource(request.attribution() == null ? null : request.attribution().source())
+                .marketingMedium(request.attribution() == null ? null : request.attribution().medium())
                 .build());
         CarBooking saved = bookings.save(booking);
         emailService.sendRequestReceived(saved);

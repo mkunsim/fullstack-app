@@ -17,6 +17,8 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Objects;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 @Configuration
 public class SeedData {
@@ -208,6 +210,11 @@ public class SeedData {
             }
 
             // ==========================================
+            // 4. SEED ON-DEMAND SAFARI TOURS
+            // ==========================================
+            seedOnDemandTours(tours);
+
+            // ==========================================
             // 3. REPAIR MISSING DEPARTURES
             // ==========================================
 
@@ -216,6 +223,90 @@ public class SeedData {
         };
     }
 
+    // ==============================================
+    // 6. ON-DEMAND SAFARI TOUR DATA
+    // ==============================================
+
+    private static void seedOnDemandTours(TourRepository tours) {
+
+        @SuppressWarnings("null")
+        Set<String> existingNames = tours.findAll()
+                .stream()
+                .map(Tour::getName)
+                .collect(Collectors.toSet());
+
+        List<Tour> onDemandTours = List.of(
+
+                Tour.builder()
+                        .name("6-Day Best of Tsavo Safari: Tsavo West, Salt Lick & Tsavo East")
+                        .description("Experience the best of Tsavo on a six-day safari exploring Tsavo West, the famous Salt Lick experience and Tsavo East. Discover spectacular landscapes and exceptional wildlife across Kenya's largest protected wilderness areas.")
+                        .destination("Tsavo West, Salt Lick & Tsavo East, Kenya")
+                        .durationDays(6)
+                        .pricePerPerson(null)
+                        .imageUrl("https://africangatessafaris.com/uploads/69d3e5d464ccc.jpg")
+                        .onDemand(true)
+                        .build(),
+
+                Tour.builder()
+                        .name("8 Day Kenya Family Safari: Tsavo, Amboseli, Lake Naivasha & Masai Mara")
+                        .description("An unforgettable family safari through Kenya's iconic wildlife destinations. Explore Tsavo, enjoy Amboseli's elephant country, discover Lake Naivasha and experience the legendary Masai Mara.")
+                        .destination("Tsavo, Amboseli, Lake Naivasha & Masai Mara, Kenya")
+                        .durationDays(8)
+                        .pricePerPerson(null)
+                        .imageUrl("https://africangatessafaris.com/uploads/69d3f3954f85e.jpg")
+                        .onDemand(true)
+                        .build(),
+
+                Tour.builder()
+                        .name("4-Day Big Five Kenya Safari Adventure")
+                        .description("Experience an exciting four-day Kenyan wildlife safari with opportunities to discover the Big Five and explore some of the country's remarkable natural landscapes.")
+                        .destination("Kenya")
+                        .durationDays(4)
+                        .pricePerPerson(null)
+                        .imageUrl("https://africangatessafaris.com/uploads/69dacd1a723e7.jpg")
+                        .onDemand(true)
+                        .build(),
+
+                Tour.builder()
+                        .name("3-Day Samburu Wildlife Safari 2025/2026 – Explore Kenya's Hidden Gem")
+                        .description("Discover the spectacular Samburu National Reserve, its unique wildlife, dramatic landscapes and fascinating northern Kenya wilderness.")
+                        .destination("Samburu National Reserve, Kenya")
+                        .durationDays(3)
+                        .pricePerPerson(null)
+                        .imageUrl("https://africangatessafaris.com/uploads/69d23be2452e4.jpg")
+                        .onDemand(true)
+                        .build(),
+
+                Tour.builder()
+                        .name("3-Day Amboseli Safari: Kilimanjaro Views & Oilepo Amboseli Lodge")
+                        .description("Experience Amboseli's extraordinary elephant herds, breathtaking views of Mount Kilimanjaro and accommodation at Oilepo Amboseli Lodge.")
+                        .destination("Amboseli National Park, Kenya")
+                        .durationDays(3)
+                        .pricePerPerson(null)
+                        .imageUrl("https://africangatessafaris.com/uploads/69d3e98534814.jpg")
+                        .onDemand(true)
+                        .build(),
+
+                Tour.builder()
+                        .name("6-Day Serengeti Great Migration & Gorilla Trekking Safari (2025–2027)")
+                        .description("Combine the spectacular Serengeti Great Migration with an extraordinary gorilla trekking experience for a memorable East African wildlife adventure.")
+                        .destination("Serengeti, Tanzania & Gorilla Trekking Destination")
+                        .durationDays(6)
+                        .pricePerPerson(null)
+                        .imageUrl("https://africangatessafaris.com/uploads/69d204991ee95.jpg")
+                        .onDemand(true)
+                        .build()
+        );
+
+        List<Tour> newTours = onDemandTours.stream()
+                .filter(tour -> !existingNames.contains(tour.getName()))
+                .toList();
+
+        if (!newTours.isEmpty()) {
+            tours.saveAll(newTours);
+        }
+    }
+    
     // ==============================================
     // 4. ENSURE EVERY ACTIVE TOUR HAS A DEPARTURE
     // ==============================================
@@ -228,6 +319,11 @@ public class SeedData {
         List<Tour> activeTours = tours.findByActiveTrueOrderByIdAsc();
 
         for (Tour tour : activeTours) {
+
+            // On-demand tours do not have scheduled departures.
+            if (tour.isOnDemand()) {
+                continue;
+            }
 
             boolean hasActiveDepartures =
                     !departures.findActiveForTour(tour.getId()).isEmpty();

@@ -46,7 +46,8 @@ fullstack-app/
 
 With Docker, configure the required environment variables and run:
 Docker: From the project root, run `docker compose up --build`. It starts PostgreSQL, Spring Boot on port 8080, and the frontend on 5173.
-`docker-compose down -v`
+`docker-compose down -v` deletes named volumes
+`docker-compose down`
 `docker-compose up --build -d`
 `docker compose logs -f`
 

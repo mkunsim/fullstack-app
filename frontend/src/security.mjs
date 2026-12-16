@@ -28,6 +28,15 @@ const blockedPatterns = [
 const maliciousUserAgents =
   /sqlmap|nikto|nmap|masscan|zgrab|gobuster|dirbuster|wpscan/i;
 
+const pagePaths = [
+  /^\/$/,
+  /^\/(?:safari-tours|safari-cars|account|admin)$/,
+  /^\/safari-tours\/\d+$/,
+  /^\/safari-cars\/\d+$/,
+  /^\/payment\/callback$/,
+  /^\/operator\/booking-action$/,
+];
+
 function isMalicious(req) {
   const requestUrl = req.originalUrl || req.url || "";
   let pathname;
@@ -62,47 +71,57 @@ export function securityMiddleware(req, res, next) {
   next();
 }
 
-function formatUserAgent(userAgent) {
-  if (!userAgent || userAgent === "unknown") {
-    return userAgent || "unknown";
+function isPageNavigation(req) {
+  if (req.method !== "GET") return false;
+  const accept = req.get("accept") || "";
+  if (!/(?:^|,)\s*text\/html(?:\s*;[^,]*)?(?:,|$)/i.test(accept)) return false;
+
+  try {
+    const pathname = decodeURIComponent(new URL(req.originalUrl || req.url || "/", "http://localhost").pathname)
+      .replace(/\/+$/, "") || "/";
+    return pagePaths.some((pattern) => pattern.test(pathname));
+  } catch {
+    return false;
   }
+}
 
-  // Check Edge and other Chromium browsers before Chrome, whose token they
-  // also include for compatibility.
-  const browsers = [
-    [/\bEdgA?\/([\d.]+)/i, "Microsoft Edge"],
-    [/\bEdgiOS\/([\d.]+)/i, "Microsoft Edge"],
-    [/\bOPR\/([\d.]+)/i, "Opera"],
-    [/\bOpera(?:\/[\d.]*)?/i, "Opera"],
-    [/\bSamsungBrowser\/([\d.]+)/i, "Samsung Internet"],
-    [/\b(?:CriOS)\/([\d.]+)/i, "Google Chrome"],
-    [/\bChrome\/([\d.]+)/i, "Google Chrome"],
-    [/\bChromium\/([\d.]+)/i, "Chromium"],
-    [/\bFxiOS\/([\d.]+)/i, "Firefox"],
-    [/\bFirefox\/([\d.]+)/i, "Firefox"],
-    [/\bVersion\/([\d.]+).*\bSafari\//i, "Safari"],
-  ];
-
-  for (const [pattern, name] of browsers) {
-    const match = userAgent.match(pattern);
-    if (match) {
-      const version = match[1]?.split(".")[0];
-      return version ? `${name} ${version}` : name;
-    }
-  }
-
-  const bot = userAgent.match(/\b([\w-]*bot)\/([\d.]+)/i);
-  if (bot) {
-    return `${bot[1]} ${bot[2]}`;
-  }
-
-  return "Unknown browser";
+function summarizeUserAgent(userAgent = "") {
+  const platform = userAgent.match(/Android\s[\d.]+/i)?.[0]
+    ?? (/(?:iPhone|iPad|iPod)/i.test(userAgent) ? "iOS" : undefined)
+    ?? (userAgent.match(/Windows NT\s[\d.]+/i)?.[0].replace("Windows NT", "Windows") ?? undefined)
+    ?? (userAgent.includes("Mac OS X") ? "macOS" : undefined)
+    ?? (userAgent.includes("Linux") ? "Linux" : undefined);
+  const browser = userAgent.match(/(?:EdgA?|EdgiOS|Edge)\/(\d+)/i)
+    ? `Edge ${userAgent.match(/(?:EdgA?|EdgiOS|Edge)\/(\d+)/i)[1]}`
+    : userAgent.match(/OPR\/(\d+)/i)
+      ? `Opera ${userAgent.match(/OPR\/(\d+)/i)[1]}`
+      : userAgent.match(/SamsungBrowser\/(\d+)/i)
+        ? `Samsung Internet ${userAgent.match(/SamsungBrowser\/(\d+)/i)[1]}`
+        : userAgent.match(/(?:Chrome|CriOS)\/(\d+)/i)
+          ? `Chrome ${userAgent.match(/(?:Chrome|CriOS)\/(\d+)/i)[1]}`
+          : userAgent.match(/(?:Firefox|FxiOS)\/(\d+)/i)
+            ? `Firefox ${userAgent.match(/(?:Firefox|FxiOS)\/(\d+)/i)[1]}`
+            : userAgent.match(/Version\/(\d+).*Safari/i)
+              ? `Safari ${userAgent.match(/Version\/(\d+).*Safari/i)[1]}`
+              : undefined;
+  const device = /tablet|ipad/i.test(userAgent)
+    ? "tablet"
+    : /mobile|iphone|ipod|android/i.test(userAgent) ? "mobile" : undefined;
+  const summary = [platform, browser, device].filter(Boolean).join("; ");
+  return summary || userAgent.slice(0, 120);
 }
 
 export function requestLogger(req, res, next) {
   const startedAt = Date.now();
 
   res.on("finish", () => {
+    // Keep page navigations, site event submissions, and all server failures.
+    // Other API chatter and static assets add volume without helping diagnose
+    // visits or event recording.
+    const pathname = new URL(req.originalUrl || req.url || "/", "http://localhost").pathname;
+    const isSiteEventSubmission = req.method === "POST" && pathname === "/api/events";
+    if (res.statusCode < 500 && !isPageNavigation(req) && !isSiteEventSubmission) return;
+
     const timestamp = new Date().toISOString();
     // The frontend is reached through Cloudflare Tunnel in production. Only
     // trust this header when the published origin port is restricted to localhost.
@@ -110,17 +129,15 @@ export function requestLogger(req, res, next) {
     const clientIp = cloudflareIp && isIP(cloudflareIp) ? cloudflareIp : req.ip;
     const duration = Date.now() - startedAt;
 
-    console.log(
-      JSON.stringify({
-        ip: clientIp,
-        method: req.method,
-        path: req.originalUrl,
-        status: res.statusCode,
-        durationMs: duration,
-        timestamp,
-        userAgent: formatUserAgent(req.get("user-agent") || "unknown"),
-      })
-    );
+    console.log(JSON.stringify({
+      ip: clientIp,
+      method: req.method,
+      path: pathname,
+      status: res.statusCode,
+      userAgent: summarizeUserAgent(req.get("user-agent") || ""),
+      durationMs: duration,
+      timestamp,
+    }));
   });
 
   next();

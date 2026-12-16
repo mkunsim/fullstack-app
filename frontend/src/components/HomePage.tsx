@@ -150,8 +150,8 @@ export default function HomePage({ tours, loading }: HomePageProps) {
                     <div className="safari-meta">
                       <span><Clock3 size={12} /> {tour.durationDays} days</span>
                       <span className="price-block">
-                        <strong>${tour.pricePerPerson.toLocaleString()}</strong>
-                        <small>per person</small>
+                        <strong>{tour.onDemand ? "Price on request" : `$${(tour.pricePerPerson ?? 0).toLocaleString()}`}</strong>
+                        {!tour.onDemand && <small>per person</small>}
                       </span>
                     </div>
                   </div>

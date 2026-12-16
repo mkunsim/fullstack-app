@@ -57,7 +57,8 @@ public class AdminController {
             @NotBlank @Size(max = 3000) String description,
             @NotBlank @Size(max = 180) String destination,
             @Min(1) @Max(60) int durationDays,
-            @NotNull @DecimalMin("0.01") BigDecimal pricePerPerson,
+            @DecimalMin("0.01") BigDecimal pricePerPerson,
+            boolean onDemand,
             @NotBlank @Size(max = 1000) String imageUrl,
             boolean active
     ) {}
@@ -110,6 +111,7 @@ public class AdminController {
     @PostMapping("/tours")
     @ResponseStatus(HttpStatus.CREATED)
     public Tour createTour(@Valid @RequestBody TourInput request) {
+        validatePricing(request);
 
         Tour tour = Objects.requireNonNull(
                 Tour.builder()
@@ -118,6 +120,7 @@ public class AdminController {
                         .destination(request.destination())
                         .durationDays(request.durationDays())
                         .pricePerPerson(request.pricePerPerson())
+                        .onDemand(request.onDemand())
                         .imageUrl(request.imageUrl())
                         .build()
         );
@@ -130,6 +133,7 @@ public class AdminController {
             @PathVariable Long id,
             @Valid @RequestBody TourInput request
     ) {
+        validatePricing(request);
 
         if (id <= 0) {
             throw new ResponseStatusException(
@@ -150,11 +154,23 @@ public class AdminController {
                 request.destination(),
                 request.durationDays(),
                 request.pricePerPerson(),
+                request.onDemand(),
                 request.imageUrl(),
                 request.active()
         );
 
         return tours.save(tour);
+    }
+
+    private void validatePricing(TourInput request) {
+        if (!request.onDemand()
+                && (request.pricePerPerson() == null
+                || request.pricePerPerson().compareTo(BigDecimal.ZERO) <= 0)) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "A fixed-price tour must have a price per person."
+            );
+        }
     }
 
     // ==========================================

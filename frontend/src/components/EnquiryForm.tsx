@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from "react";
 import * as api from "../api";
+import { trackSiteEvent } from "../analytics";
 
 interface EnquiryFormProps {
   itemType: "TOUR" | "VEHICLE";
@@ -23,6 +24,7 @@ export default function EnquiryForm({ itemType, itemName }: EnquiryFormProps) {
     setError("");
     try {
       const result = await api.submitEnquiry({ name, email, itemType, itemName, message });
+      trackSiteEvent("enquiry_submitted", window.location.pathname, `${itemType}: ${itemName}`);
       setSent(true);
       setSuccessMessage(result.message);
     } catch (reason) {

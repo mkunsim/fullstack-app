@@ -1,8 +1,9 @@
 import { CheckCircle2, Compass, Users } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import EnquiryForm from "./EnquiryForm";
 import type { SafariCar } from "../types";
+import { trackSiteEvent } from "../analytics";
 
 export interface CarReservation {
   carId: number;
@@ -37,10 +38,21 @@ export default function CarDetailsPage({ cars, loading, onBook }: CarDetailsPage
     email: "",
   });
   const [busy, setBusy] = useState(false);
+  const bookingStartTracked = useRef(false);
+
+  useEffect(() => {
+    bookingStartTracked.current = false;
+  }, [carId]);
 
   if (loading) return <main className="detail-page"><p className="loading">Loading vehicle…</p></main>;
   if (!car) return <main className="detail-page"><h1>Vehicle not found</h1><Link to="/safari-cars">Back to safari cars</Link></main>;
   const selectedCar = car;
+
+  function trackBookingStart() {
+    if (bookingStartTracked.current) return;
+    bookingStartTracked.current = true;
+    trackSiteEvent("booking_started", window.location.pathname, selectedCar.name);
+  }
 
   async function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -65,7 +77,7 @@ export default function CarDetailsPage({ cars, loading, onBook }: CarDetailsPage
         </div>
         <section className="panel detail-booking">
           <h2>Request a vehicle</h2>
-          <form className="stack-form" onSubmit={(event) => void submit(event)}>
+          <form className="stack-form" onFocusCapture={trackBookingStart} onSubmit={(event) => void submit(event)}>
             <div className="form-row">
               <label>Pick-up date<input required type="date" min={new Date().toISOString().slice(0, 10)} value={reservation.startDate} onChange={(event) => setReservation({ ...reservation, startDate: event.target.value })} /></label>
               <label>Drop-off date<input required type="date" min={reservation.startDate || new Date().toISOString().slice(0, 10)} value={reservation.endDate} onChange={(event) => setReservation({ ...reservation, endDate: event.target.value })} /></label>

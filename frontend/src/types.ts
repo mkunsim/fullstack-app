@@ -32,7 +32,7 @@ export type BookingAddOn = {
   preference: string;
   price: number;
 }
-export type Tour = {id:number;name:string;description:string;destination:string;durationDays:number;pricePerPerson:number;imageUrl:string;departures:Departure[];addons:AddOn[];active?:boolean}
+export type Tour = {id:number;name:string;description:string;destination:string;durationDays:number;pricePerPerson:number|null;onDemand:boolean;imageUrl:string;departures:Departure[];addons:AddOn[];active?:boolean}
 export type User = {email:string;fullName:string;role:'CUSTOMER'|'ADMIN'}
 export type BookingStatus = "PENDING" | "CONFIRMED" | "DECLINED" | "CANCELLED"
 export type Booking = {id:number;tourName:string;destination:string;startDate:string;guests:number;totalAmount:number;currency:string;status:BookingStatus;paymentStatus:string;addons:BookingAddOn[]}

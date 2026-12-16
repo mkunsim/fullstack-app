@@ -32,7 +32,7 @@ public class Tour {
     @Column(nullable = false)
     private int durationDays;
 
-    @Column(nullable = false, precision = 10, scale = 2)
+    @Column(precision = 10, scale = 2)
     private BigDecimal pricePerPerson;
 
     @Column(nullable = false, length = 1000)
@@ -41,6 +41,10 @@ public class Tour {
     @Builder.Default
     @Column(nullable = false)
     private boolean active = true;
+
+    @Column(nullable = false)
+    @Builder.Default
+    private boolean onDemand = false;
 
     @Builder.Default
     @OneToMany(mappedBy = "tour", cascade = CascadeType.ALL, orphanRemoval = true)
@@ -57,12 +61,13 @@ public class Tour {
         this.departures = new ArrayList<>();
     }
 
-    public void update(String name, String description, String destination, int durationDays, BigDecimal price, String imageUrl, boolean active) {
+    public void update(String name, String description, String destination, int durationDays, BigDecimal price, boolean onDemand, String imageUrl, boolean active) {
         this.name = name;
         this.description = description;
         this.destination = destination;
         this.durationDays = durationDays;
         this.pricePerPerson = price;
+        this.onDemand = onDemand;
         this.imageUrl = imageUrl;
         this.active = active;
     }

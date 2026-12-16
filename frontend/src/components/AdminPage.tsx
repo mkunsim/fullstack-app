@@ -1,13 +1,15 @@
 import { useState, type FormEvent, type Dispatch, type SetStateAction } from "react";
 import { Link } from "react-router-dom";
 import type { AddOn, AdminBooking, CarBooking, SafariCar, Tour, User } from "../types";
+import AdminSiteEventsPanel from "./AdminSiteEventsPanel";
 
 export interface AdminTourForm {
   name: string;
   description: string;
   destination: string;
   durationDays: number;
-  pricePerPerson: number;
+  pricePerPerson: number | null;
+  onDemand: boolean;
   imageUrl: string;
 }
 
@@ -81,7 +83,7 @@ export default function AdminPage(props: AdminPageProps) {
     const tour = tours.find((row) => row.id === id);
     if (!tour) {
       setEditingTourActive(true);
-      setTourForm({ name: "", description: "", destination: "", durationDays: 3, pricePerPerson: 990, imageUrl: "" });
+      setTourForm({ name: "", description: "", destination: "", durationDays: 3, pricePerPerson: 990, onDemand: false, imageUrl: "" });
       return;
     }
     setEditingTourActive(tour.active !== false);
@@ -91,6 +93,7 @@ export default function AdminPage(props: AdminPageProps) {
       destination: tour.destination,
       durationDays: tour.durationDays,
       pricePerPerson: tour.pricePerPerson,
+      onDemand: tour.onDemand,
       imageUrl: tour.imageUrl,
     });
   }
@@ -159,7 +162,8 @@ export default function AdminPage(props: AdminPageProps) {
         <p>Anne (Assistant): <a href="tel:+254717566784">+254 717 566784</a></p>
       </section>
       {notice && <div className="notice" role="status">{notice}</div>}
-      <div className="admin-grid">
+      <AdminSiteEventsPanel />
+      <div className="two-column-grid">
         <section className="panel">
           <h3>{editingTourId === null ? "Create experience" : "Edit experience"}</h3>
           <form className="stack-form" onSubmit={submitTourForm}>
@@ -172,8 +176,9 @@ export default function AdminPage(props: AdminPageProps) {
             <label>Destination<input required maxLength={120} value={tourForm.destination} onChange={(event) => setTourForm({ ...tourForm, destination: event.target.value })} /></label>
             <div className="form-row">
               <label>Duration (days)<input required type="number" min={1} value={tourForm.durationDays} onChange={(event) => setTourForm({ ...tourForm, durationDays: Number(event.target.value) })} /></label>
-              <label>Price per person (USD)<input required type="number" min={1} step="0.01" value={tourForm.pricePerPerson} onChange={(event) => setTourForm({ ...tourForm, pricePerPerson: Number(event.target.value) })} /></label>
+              <label>Price per person (USD)<input required={!tourForm.onDemand} disabled={tourForm.onDemand} type="number" min={1} step="0.01" value={tourForm.onDemand ? "" : tourForm.pricePerPerson ?? ""} onChange={(event) => setTourForm({ ...tourForm, pricePerPerson: event.target.value === "" ? null : Number(event.target.value) })} /></label>
             </div>
+            <label className="checkbox-label"><input type="checkbox" checked={tourForm.onDemand} onChange={(event) => setTourForm({ ...tourForm, onDemand: event.target.checked, pricePerPerson: event.target.checked ? null : (tourForm.pricePerPerson ?? 990) })} /> Price on request</label>
             <label>Image URL<input required type="url" value={tourForm.imageUrl} onChange={(event) => setTourForm({ ...tourForm, imageUrl: event.target.value })} /></label>
             {editingTourId !== null && <label className="checkbox-label"><input type="checkbox" checked={editingTourActive} onChange={(event) => setEditingTourActive(event.target.checked)} /> Published in catalog</label>}
             <button className="primary-btn" type="submit">{editingTourId === null ? "Create experience" : "Save experience"}</button>

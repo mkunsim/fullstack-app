@@ -20,6 +20,10 @@ import java.time.Instant;
                 name = "uk_car_bookings_payment_reference",
                 columnList = "payment_reference",
                 unique = true
+        ),
+        @Index(
+                name = "idx_car_bookings_analytics_session",
+                columnList = "analytics_session_id"
         )
 })
 @Getter
@@ -109,6 +113,16 @@ public class CarBooking {
 
     @Column(name = "payment_checkout_url", length = 255)
     private String paymentCheckoutUrl;
+
+    @Column(name = "analytics_session_id", length = 36)
+    private String analyticsSessionId;
+
+
+    @Column(name = "marketing_source", length = 200)
+    private String marketingSource;
+
+    @Column(name = "marketing_medium", length = 200)
+    private String marketingMedium;
 
     @Builder.Default
     @Column(nullable = false)

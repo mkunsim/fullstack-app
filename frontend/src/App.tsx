@@ -2,6 +2,11 @@ import { useEffect, useRef, useState } from "react";
 import { ArrowLeft, Compass, LogIn, LogOut, Menu, MessageCircle, X } from "lucide-react";
 import { Link, NavLink, Route, Routes, useLocation, useNavigate } from "react-router-dom";
 import * as api from "./api";
+import {
+  removeLegacyAnalyticsStorage,
+  recordSiteEvent,
+  trackSiteEvent,
+} from "./analytics";
 import AccountPage from "./components/AccountPage";
 import AdminPage, { type AdminCarForm, type AdminDepartureForm, type AdminTourForm } from "./components/AdminPage";
 import CarDetailsPage, { type CarReservation } from "./components/CarDetailsPage";
@@ -42,8 +47,7 @@ export default function App() {
   const [cars, setCars] = useState<SafariCar[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-  const [totalHits, setTotalHits] = useState<number | null>(null);
-  const [hitCountUnavailable, setHitCountUnavailable] = useState(false);
+  const [totalPageViews, setTotalPageViews] = useState<number | null>(null);
   const [user, setUser] = useState<User | null>(null);
   const [authMode, setAuthMode] = useState(false);
   const [authForm, setAuthForm] = useState({ email: "", code: "", step: "email" as "email" | "code" });
@@ -58,11 +62,16 @@ export default function App() {
   const [adminCarRows, setAdminCarRows] = useState<CarBooking[]>([]);
   const [addonForm, setAddOnForm] = useState({ name: "", description: "", preference: "", price: 0, available: true });
   const [editingAddOnId, setEditingAddOnId] = useState<number | null>(null);
-  const [tourForm, setTourForm] = useState<AdminTourForm>({ name: "", description: "", destination: "", durationDays: 3, pricePerPerson: 990, imageUrl: "" });
+  const [tourForm, setTourForm] = useState<AdminTourForm>({ name: "", description: "", destination: "", durationDays: 3, pricePerPerson: 990, onDemand: false, imageUrl: "" });
   const [departureForm, setDepartureForm] = useState<AdminDepartureForm>({ tourId: 0, startDate: "", capacity: 10 });
   const [adminCarForm, setAdminCarForm] = useState<AdminCarForm>({ name: "", description: "", destination: "Tanzania", passengerCapacity: 6, dailyRateUsd: 220, guideDailyRateUsd: 75, imageUrl: "" });
   const paymentVerificationStarted = useRef(false);
-  const lastRecordedHitPath = useRef<string | null>(null);
+  const lastRecordedPageViewPath = useRef<string | null>(null);
+  const lastRecordedTourViewPath = useRef<string | null>(null);
+
+  useEffect(() => {
+    removeLegacyAnalyticsStorage();
+  }, []);
 
   async function refresh() {
     setLoading(true);
@@ -108,6 +117,10 @@ export default function App() {
 
   useEffect(() => {
     void refresh();
+  }, []);
+
+  useEffect(() => {
+    console.info("Redirect/referrer URL:", document.referrer || "(not available)");
   }, []);
 
   useEffect(() => {
@@ -198,11 +211,44 @@ export default function App() {
 
   useEffect(() => {
     const pagePath = location.pathname;
-    if (lastRecordedHitPath.current === pagePath) return;
-    lastRecordedHitPath.current = pagePath;
-    void api.recordSiteHit(pagePath)
-      .then(({ totalCount }) => setTotalHits((current) => Math.max(current ?? 0, totalCount)))
-      .catch(() => setHitCountUnavailable(true));
+    if (lastRecordedPageViewPath.current === pagePath) return;
+    lastRecordedPageViewPath.current = pagePath;
+    void recordSiteEvent("page_view", pagePath)
+      .then(({ totalPageViews: count }) => setTotalPageViews((current) => Math.max(current ?? 0, count)))
+      .catch(() => {});
+  }, [location.pathname, location.search]);
+
+  useEffect(() => {
+    const tourId = location.pathname.match(/^\/safari-tours\/(\d+)\/?$/)?.[1];
+    if (!tourId || lastRecordedTourViewPath.current === location.pathname) return;
+    const tour = tours.find((item) => item.id === Number(tourId));
+    if (!tour) return;
+
+    lastRecordedTourViewPath.current = location.pathname;
+    trackSiteEvent("tour_view", location.pathname, tour.name);
+  }, [location.pathname, tours]);
+
+  useEffect(() => {
+    const recordClick = (event: MouseEvent) => {
+      if (!(event.target instanceof Element)) return;
+      const control = event.target.closest<HTMLElement>("a, button, [role='button']");
+      if (!control || control.matches(":disabled") || control.getAttribute("aria-disabled") === "true") return;
+
+      const label = control.getAttribute("aria-label")
+        ?? control.getAttribute("title")
+        ?? control.textContent?.replace(/\s+/g, " ").trim();
+      if (!label) return;
+      const isWhatsAppLink = control instanceof HTMLAnchorElement
+        && /(?:wa\.me|whatsapp\.com)/i.test(control.href);
+      trackSiteEvent(
+        isWhatsAppLink ? "whatsapp_click" : "click",
+        location.pathname,
+        (isWhatsAppLink ? "WhatsApp" : label).slice(0, 200),
+      );
+    };
+
+    document.addEventListener("click", recordClick);
+    return () => document.removeEventListener("click", recordClick);
   }, [location.pathname]);
 
   useEffect(() => {
@@ -224,8 +270,17 @@ export default function App() {
     async function verifyReturnedPayment() {
       try {
         setNotice("Verifying your Paystack payment...");
-        await api.verifyPayment(paymentReference);
-        setNotice("Payment successful! Your booking is now paid.");
+        const verification = await api.verifyPayment(paymentReference);
+        if (verification.paymentStatus.toUpperCase() === "PAID") {
+          trackSiteEvent(
+            "payment_completed",
+            location.pathname,
+            verification.carBookingId ? "vehicle" : "tour"
+          );
+          setNotice("Payment successful! Your booking is now paid.");
+        } else {
+          setNotice(`Payment status: ${verification.paymentStatus}.`);
+        }
         await loadAccount(account);
         navigate(location.pathname, { replace: true });
       } catch (reason) {
@@ -242,6 +297,9 @@ export default function App() {
     setAuthMode(false);
     setNotice(`Welcome, ${account.fullName}`);
     void loadAccount(account);
+    if (account.role === "ADMIN") {
+      navigate("/admin", { replace: true });
+    }
   }
 
   async function submitAuth(event: React.FormEvent<HTMLFormElement>) {
@@ -253,7 +311,9 @@ export default function App() {
         setAuthForm({ ...authForm, step: "code" });
         setNotice("A verification code has been sent if email delivery is configured.");
       } else {
-        saveUser(await api.verifyCode(authForm.email, authForm.code));
+        const account = await api.verifyCode(authForm.email, authForm.code);
+        trackSiteEvent("sign_in_completed", location.pathname, "email_code");
+        saveUser(account);
       }
     } catch (reason) {
       setNotice(reason instanceof Error ? reason.message : "Sign-in failed");
@@ -262,9 +322,10 @@ export default function App() {
     }
   }
 
-  async function submitBooking(_tour: Tour, departureId: number, guests: number, customerName: string, customerEmail: string, addonIds: number[]) {
+  async function submitBooking(tour: Tour, departureId: number, guests: number, customerName: string, customerEmail: string, addonIds: number[]) {
     try {
       const booking = await api.createBooking(departureId, guests, customerName, customerEmail, addonIds);
+      trackSiteEvent("booking_submitted", location.pathname, tour.name);
       setNotice(`Booking request #${booking.id} saved. Mwanza (Tours): +254 722 373721. Chiku (Driver): +254 720 810062. Sign in later with an email code to view bookings.`);
       await refresh();
     } catch (reason) {
@@ -285,6 +346,7 @@ export default function App() {
         customerName: reservation.fullName,
         customerEmail: reservation.email,
       });
+      trackSiteEvent("vehicle_booking_submitted", location.pathname, String(reservation.carId));
       setNotice(`Car booking request #${booking.id} saved. Driver included; ${booking.guideIncluded ? "guide added" : "no guide added"}. Mwanza (Tours): +254 722 373721. Chiku (Driver): +254 720 810062. You can verify your email later to view bookings.`);
     } catch (reason) {
       setNotice(reason instanceof Error ? reason.message : "Car booking failed");
@@ -297,7 +359,7 @@ export default function App() {
     try {
       await api.createTour(tourForm);
       setNotice("Tour created.");
-      setTourForm({ name: "", description: "", destination: "", durationDays: 3, pricePerPerson: 990, imageUrl: "" });
+      setTourForm({ name: "", description: "", destination: "", durationDays: 3, pricePerPerson: 990, onDemand: false, imageUrl: "" });
       await refresh();
     } catch (reason) {
       setNotice(reason instanceof Error ? reason.message : "Could not create tour");
@@ -559,7 +621,9 @@ export default function App() {
           <span>WhatsApp</span>
         </a>
       )}
-      <ScenicFooter totalHits={totalHits} hitCountUnavailable={hitCountUnavailable} />
+      <ScenicFooter
+        totalPageViews={totalPageViews}
+      />
     </div>
   );
 }

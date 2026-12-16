@@ -1,4 +1,5 @@
 import type { AddOn, AdminBooking, Booking, CarBooking, CarBookingRequest, SafariCar, Tour, User } from "./types";
+import { getMarketingAttribution } from "./analytics";
 
 const API = import.meta.env.VITE_API_URL ?? "/api";
 
@@ -19,11 +20,6 @@ async function read<T>(response: Response): Promise<T> {
 }
 
 export const getTours = () => request(`${API}/tours`).then((r) => read<Tour[]>(r));
-export const recordSiteHit = (pagePath: string) => request(`${API}/hits`, {
-  method: "POST",
-  headers: headers(true),
-  body: JSON.stringify({ pagePath }),
-}).then((r) => read<{ totalCount: number }>(r));
 export const sendCode = (email: string) => request(`${API}/auth/send-code`, {
   method: "POST",
   headers: headers(true),
@@ -53,7 +49,10 @@ export const createBooking = (
 ) => request(`${API}/bookings`, {
   method: "POST",
   headers: headers(true),
-  body: JSON.stringify({ departureId, guests, customerName, customerEmail, addonIds }),
+  body: JSON.stringify({
+    departureId, guests, customerName, customerEmail, addonIds,
+    attribution: getMarketingAttribution(),
+  }),
 }).then((r) => read<Booking>(r));
 
 export const myBookings = () => request(`${API}/bookings/mine`).then((r) => read<Booking[]>(r));
@@ -62,6 +61,20 @@ export const cancelMyBooking = (id: number) => request(`${API}/bookings/${id}/ca
 }).then((r) => read<Booking>(r));
 
 export const adminBookings = () => request(`${API}/admin/bookings`).then((r) => read<AdminBooking[]>(r));
+export interface AdminSiteEvent {
+  eventType: string;
+  occurredAt: string;
+  pagePath: string;
+  sessionId: string;
+  source: string | null;
+  medium: string | null;
+  deviceCategory: string | null;
+  countryCode: string | null;
+  city: string | null;
+  target: string | null;
+}
+export const adminSiteEvents = (limit = 50) => request(`${API}/admin/site-events?limit=${limit}`)
+  .then((r) => read<AdminSiteEvent[]>(r));
 export const adminTours = () => request(`${API}/admin/tours`).then((r) => read<Tour[]>(r));
 type TourInput = Omit<Tour, "id" | "departures" | "addons">;
 export const createTour = (input: TourInput) => request(`${API}/admin/tours`, {
@@ -102,7 +115,7 @@ export const getCars = () => request(`${API}/cars`).then((r) => read<SafariCar[]
 export const createCarBooking = (input: CarBookingRequest) => request(`${API}/car-bookings`, {
   method: "POST",
   headers: headers(true),
-  body: JSON.stringify(input),
+  body: JSON.stringify({ ...input, attribution: getMarketingAttribution() }),
 }).then((r) => read<CarBooking>(r));
 export const myCarBookings = () => request(`${API}/car-bookings/mine`).then((r) => read<CarBooking[]>(r));
 export const cancelMyCarBooking = (id: number) => request(`${API}/car-bookings/${id}/cancel`, {
