@@ -35,6 +35,9 @@ export default function SafariCarsPage({ cars, loading }: SafariCarsPageProps) {
       <div className="section-head">
         <div><span className="eyebrow dark">PRIVATE SAFARI TRANSPORT</span><h2>Explore by <em>safari car.</em></h2></div>
         <p>Professional driver included.<br />Optional guide priced separately.</p>
+        <div className="kes-note">
+          <strong>Pay in KES:</strong> Rates are shown in USD per day. Payment is processed in Kenyan Shillings (KES) via Paystack at the current exchange rate when you confirm your booking.
+        </div>
       </div>
       {!loading && cars.length > 0 && <div className="catalog-controls">
         <label>Search vehicles<input type="search" value={query} onChange={(event) => { setQuery(event.target.value); setPage(1); }} placeholder="Name, destination, or feature" /></label>
@@ -46,7 +49,7 @@ export default function SafariCarsPage({ cars, loading }: SafariCarsPageProps) {
         <div className="tour-grid">
           {visibleCars.map((car, index) => (
             <CardItem key={car.id} ariaLabel={`View safari car ${car.name}`} onActivate={() => navigate(`/safari-cars/${car.id}`)}>
-              <div className="tour-photo"><img src={car.imageUrl} alt={car.name} /><span>CAR {String((currentPage - 1) * pageSize + index + 1).padStart(2, "0")}</span></div>
+              <div className="tour-photo"><img src={car.imageUrl} alt={car.name} loading="lazy" decoding="async" /><span>CAR {String((currentPage - 1) * pageSize + index + 1).padStart(2, "0")}</span></div>
               <div className="tour-body">
                 <div className="location"><Compass size={13} />{car.destination}</div>
                 <h3>{car.name}</h3>

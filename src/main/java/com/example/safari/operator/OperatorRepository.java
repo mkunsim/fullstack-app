@@ -6,5 +6,7 @@ public interface OperatorRepository
         extends JpaRepository<Operator, Long> {
 
     Optional<Operator> findByEmail(String email);
+
+    boolean existsByEmail(String email);
 }
 

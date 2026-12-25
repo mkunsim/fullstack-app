@@ -1,6 +1,8 @@
-import { CheckCircle2, Compass, Users } from "lucide-react";
+import { CheckCircle2, Compass, Users, Phone } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Link, useParams } from "react-router-dom";
+import Breadcrumbs from "./Breadcrumbs";
+import CalendarPicker from "./CalendarPicker";
 import EnquiryForm from "./EnquiryForm";
 import type { SafariCar } from "../types";
 import { trackSiteEvent } from "../analytics";
@@ -38,6 +40,7 @@ export default function CarDetailsPage({ cars, loading, onBook }: CarDetailsPage
     email: "",
   });
   const [busy, setBusy] = useState(false);
+  const [bookingConfirmed, setBookingConfirmed] = useState(false);
   const bookingStartTracked = useRef(false);
 
   useEffect(() => {
@@ -59,6 +62,7 @@ export default function CarDetailsPage({ cars, loading, onBook }: CarDetailsPage
     setBusy(true);
     try {
       await onBook({ ...reservation, carId: selectedCar.id });
+      setBookingConfirmed(true);
     } finally {
       setBusy(false);
     }
@@ -68,19 +72,20 @@ export default function CarDetailsPage({ cars, loading, onBook }: CarDetailsPage
     <main className="detail-page">
       <div className="detail-layout">
         <div className="detail-content">
-          <img className="detail-image" src={car.imageUrl} alt={car.name} />
+          <img className="detail-image" src={car.imageUrl} alt={car.name} loading="eager" />
           <div className="location"><Compass size={14} />{car.destination}</div>
           <h1>{car.name}</h1>
           <p>{car.description}</p>
           <div className="detail-facts"><span><Users size={16} />Up to {car.passengerCapacity} passengers</span><strong>${car.dailyRateUsd} <small>per day</small></strong></div>
           <p className="car-inclusion"><CheckCircle2 size={14} /> Professional driver included</p>
         </div>
+        <Breadcrumbs />
         <section className="panel detail-booking">
           <h2>Request a vehicle</h2>
           <form className="stack-form" onFocusCapture={trackBookingStart} onSubmit={(event) => void submit(event)}>
             <div className="form-row">
-              <label>Pick-up date<input required type="date" min={new Date().toISOString().slice(0, 10)} value={reservation.startDate} onChange={(event) => setReservation({ ...reservation, startDate: event.target.value })} /></label>
-              <label>Drop-off date<input required type="date" min={reservation.startDate || new Date().toISOString().slice(0, 10)} value={reservation.endDate} onChange={(event) => setReservation({ ...reservation, endDate: event.target.value })} /></label>
+              <CalendarPicker label="Pick-up date" value={reservation.startDate} onChange={(v) => setReservation({ ...reservation, startDate: v })} min={new Date().toISOString().slice(0, 10)} required />
+              <CalendarPicker label="Drop-off date" value={reservation.endDate} onChange={(v) => setReservation({ ...reservation, endDate: v })} min={reservation.startDate || new Date().toISOString().slice(0, 10)} required />
             </div>
             <div className="form-row">
               <label>Pick-up location<input required maxLength={180} value={reservation.pickupLocation} onChange={(event) => setReservation({ ...reservation, pickupLocation: event.target.value })} /></label>
@@ -91,7 +96,44 @@ export default function CarDetailsPage({ cars, loading, onBook }: CarDetailsPage
             <label>Full name<input required maxLength={120} value={reservation.fullName} onChange={(event) => setReservation({ ...reservation, fullName: event.target.value })} /></label>
             <label>Email<input required type="email" maxLength={254} value={reservation.email} onChange={(event) => setReservation({ ...reservation, email: event.target.value })} /></label>
             <p className="booking-contact-note">Mwanza (Tours) and Chiku (Driver): their email addresses and phone numbers will be available after the booking is made.</p>
+            <div className="kes-note">
+              <strong>Pay in KES:</strong> Prices are shown in USD per day. Payment is processed in Kenyan Shillings (KES) via Paystack at the current exchange rate when you confirm your booking.
+            </div>
+            <div className="booking-process">
+              <div className="booking-process-step">
+                <div className="booking-process-step-number">1</div>
+                <div className="booking-process-step-title">Choose dates &amp; location</div>
+                <div className="booking-process-step-desc">Select pick-up and drop-off details</div>
+              </div>
+              <div className="booking-process-step">
+                <div className="booking-process-step-number">2</div>
+                <div className="booking-process-step-title">Request vehicle</div>
+                <div className="booking-process-step-desc">We send your request to our operator</div>
+              </div>
+              <div className="booking-process-step">
+                <div className="booking-process-step-number">3</div>
+                <div className="booking-process-step-title">Operator confirms</div>
+                <div className="booking-process-step-desc">You&rsquo;ll hear back within 24 hours</div>
+              </div>
+              <div className="booking-process-step">
+                <div className="booking-process-step-number">4</div>
+                <div className="booking-process-step-title">Pay online</div>
+                <div className="booking-process-step-desc">Secure KES payment via Paystack</div>
+              </div>
+            </div>
+            <div className="operator-contact-note">
+              <div style={{ display: "flex", alignItems: "flex-start", gap: 10 }}>
+                <Phone size={14} style={{ flex: "0 0 auto", color: "var(--color-gold-dark)" }} />
+                <div>
+                  <strong>Questions before booking?</strong>
+                  <p style={{ margin: "2px 0 0" }}>Call <a href="tel:+254722373721" style={{ color: "var(--color-gold-dark)", textDecoration: "underline" }}>Mwanza (+254 722 373 721)</a> or <a href="tel:+254720810062" style={{ color: "var(--color-gold-dark)", textDecoration: "underline" }}>Chiku (+254 720 810 062)</a>. You can also <a href="mailto:mmukunga@gmail.com" style={{ color: "var(--color-gold-dark)", textDecoration: "underline" }}>email Anne</a>.</p>
+                </div>
+              </div>
+            </div>
             <button className="primary-btn" type="submit" disabled={busy}>{busy ? "Sending request…" : "Request vehicle"}</button>
+            {bookingConfirmed && <div className="email-confirmation-note">
+              <strong>Confirmation sent.</strong> We&rsquo;ve emailed your booking details to {reservation.email}. Our team will contact you within 24 hours to confirm availability. You can also reach us on WhatsApp anytime.
+            </div>}
           </form>
           <EnquiryForm itemType="VEHICLE" itemName={car.name} />
         </section>

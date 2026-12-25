@@ -20,7 +20,7 @@ COPY package*.json ./
 RUN npm install --omit=dev
 
 COPY server.js sitemap.mjs ./
-COPY src/security.mjs ./security.mjs
+COPY src/security.mjs ./src/security.mjs
 COPY --from=build /app/dist ./dist
 
 EXPOSE 5173

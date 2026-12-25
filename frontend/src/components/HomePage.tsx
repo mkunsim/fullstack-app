@@ -9,15 +9,15 @@ type HomePageProps = {
 
 const safariImages = [
   "/backend-media/photo-1516426122078-c23e76319801.avif",
-  "/backend-media/photo-1551632811-561732d1e306.avif",
   "/backend-media/photo-1549366021-9f761d450615.avif",
+  "/media/Laikipia-safari-scaled.webp",
 ];
 
 const promisePoints = [
-  { icon: Sparkles, title: "Expert Local Guides", subtitle: "Trusted and experienced" },
-  { icon: ShieldCheck, title: "Safe & Responsible", subtitle: "Sustainable travel" },
-  { icon: Heart, title: "Unforgettable Experiences", subtitle: "Real connections" },
-  { icon: Users, title: "24/7 Support", subtitle: "Always here to help" },
+  { icon: Sparkles, title: "Tours you can compare", subtitle: "Prices and departures shown" },
+  { icon: ShieldCheck, title: "Plan around your group", subtitle: "Recommendations use your party size" },
+  { icon: Heart, title: "Optional travel buddies", subtitle: "Private until you connect" },
+  { icon: Users, title: "Talk to the team", subtitle: "Reach us on WhatsApp" },
 ];
 
 const heroImage = {
@@ -45,6 +45,7 @@ export default function HomePage({ tours, loading }: HomePageProps) {
         <img
           src={heroImage.src}
           alt={heroImage.alt}
+          loading="eager"
         />
         <div className="hero-overlay" />
 
@@ -56,6 +57,9 @@ export default function HomePage({ tours, loading }: HomePageProps) {
           </h1>
           <p>Unforgettable safari experiences across Kenya, Tanzania and Uganda.</p>
           <div className="hero-actions">
+            <Link className="secondary-btn hero-secondary-btn" to="/plan">
+              Plan Your Trip <ArrowRight size={16} />
+            </Link>
             <Link className="primary-btn" to="/safari-tours">
               Explore Safari Tours <ArrowRight size={16} />
             </Link>
@@ -85,7 +89,7 @@ export default function HomePage({ tours, loading }: HomePageProps) {
           <div className="section-head">
             <div>
               <span className="eyebrow dark">EXPLORE EAST AFRICA</span>
-              <h2>Choose your <em>destination.</em></h2>
+              <h2>Explore East Africa’s <em>wild places.</em></h2>
             </div>
             <p>Start with a place that inspires you. Find a safari that fits your journey.</p>
           </div>
@@ -95,14 +99,15 @@ export default function HomePage({ tours, loading }: HomePageProps) {
                 key={destination}
                 className="destination-card"
                 to={`/safari-tours?destination=${encodeURIComponent(destination)}`}
-                aria-label={`Explore ${highlight.count} safari tours in ${destination}`}
+                aria-label={`Explore safari tours in ${destination}`}
               >
                 <img
                   src={highlight.tour.imageUrl || safariImages[index % safariImages.length]}
                   alt=""
+                  loading="lazy"
+                  decoding="async"
                 />
                 <div className="destination-card-content">
-                  <span>{highlight.count} safari {highlight.count === 1 ? "tour" : "tours"}</span>
                   <h3>{destination}</h3>
                   <span className="destination-card-cta">Explore journeys <ArrowRight size={15} /></span>
                 </div>
@@ -131,9 +136,9 @@ export default function HomePage({ tours, loading }: HomePageProps) {
           ) : featuredTours.length > 0 ? (
             featuredTours.map((tour, index) => (
               <article key={tour.id} className="safari-card">
-                <Link className="safari-card-link" to={`/safari-tours/${tour.id}`} aria-label={`View ${tour.name}`}>
+                <Link className="safari-card-link" to={`/safari-tours/${tour.id}${tour.onDemand ? "?enquiry=open" : ""}`} aria-label={`View ${tour.name}`}>
                   <div className="safari-image">
-                    <img src={tour.imageUrl || safariImages[index % safariImages.length]} alt={tour.name} />
+                    <img src={tour.imageUrl || safariImages[index % safariImages.length]} alt={tour.name} loading="lazy" decoding="async" />
                     <span className="safari-location">
                       <MapPin size={12} />
                       {tour.destination}
@@ -150,7 +155,7 @@ export default function HomePage({ tours, loading }: HomePageProps) {
                     <div className="safari-meta">
                       <span><Clock3 size={12} /> {tour.durationDays} days</span>
                       <span className="price-block">
-                        <strong>{tour.onDemand ? "Price on request" : `$${(tour.pricePerPerson ?? 0).toLocaleString()}`}</strong>
+                        <strong>{tour.onDemand ? "Price on request" : `$${(tour.pricePerPerson ?? 0).toLocaleString("en-US")}`}</strong>
                         {!tour.onDemand && <small>per person</small>}
                       </span>
                     </div>
@@ -161,6 +166,24 @@ export default function HomePage({ tours, loading }: HomePageProps) {
           ) : (
             <p className="featured-message">No safaris are available yet. Check back soon or browse all tours.</p>
           )}
+        </div>
+      </section>
+
+      <section className="testimonials-section">
+        <h2>What our travellers say</h2>
+        <div className="testimonials-grid">
+          <article className="testimonial-card">
+            <p>&ldquo;The Maasai Mara safari was beyond anything we imagined. Mwanza&rsquo;s knowledge of the wildlife made every game drive unforgettable.&rdquo;</p>
+            <div className="author">Sarah J.<small>Nairobi, Kenya &middot; 5-day safari</small></div>
+          </article>
+          <article className="testimonial-card">
+            <p>&ldquo;Chiku was an excellent driver. The vehicle was clean and comfortable, and he knew all the best spots in Serengeti.&rdquo;</p>
+            <div className="author">David M.<small>Arusha, Tanzania &middot; Private vehicle hire</small></div>
+          </article>
+          <article className="testimonial-card">
+            <p>&ldquo;Booking was simple and the team responded quickly on WhatsApp. Our family loved the Uganda gorilla trekking experience.&rdquo;</p>
+            <div className="author">Grace W.<small>Kampala, Uganda &middot; Gorilla trek</small></div>
+          </article>
         </div>
       </section>
     </main>

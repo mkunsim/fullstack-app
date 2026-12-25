@@ -1,4 +1,4 @@
-import { ArrowRight, CalendarDays, Compass } from "lucide-react";
+import { ArrowRight, CalendarDays, Compass, X } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import CardItem from "./CardItem";
@@ -82,10 +82,11 @@ export default function SafariToursPage({
         <button type="button" className="safari-category-tab active" aria-current="page">
           Regular Safaris
         </button>
-        <button type="button" className="safari-category-tab" onClick={() => setOnDemandOpen(true)}>
+        <button type="button" className="safari-category-tab" onClick={() => setOnDemandOpen(true)} aria-describedby="on-demand-info">
           On-Demand Safaris
           {onDemandTours.length > 0 && <span>{onDemandTours.length}</span>}
         </button>
+        <span id="on-demand-info" className="on-demand-info">On-demand safaris are personally quoted based on your dates, group size, and preferences.</span>
       </div>
       {onDemandTours.length > 0 && (
         <section className="on-demand-promo">
@@ -111,7 +112,7 @@ export default function SafariToursPage({
         <div className="tour-grid">
           {visibleTours.map((tour, index) => (
             <CardItem key={tour.id} ariaLabel={`View safari tour ${tour.name}`} onActivate={() => navigate(`/safari-tours/${tour.id}`)}>
-              <div className="tour-photo"><img src={tour.imageUrl} alt={tour.name} /><span>0{(currentPage - 1) * pageSize + index + 1}</span></div>
+              <div className="tour-photo"><img src={tour.imageUrl} alt={tour.name} loading="lazy" decoding="async" /><span>0{(currentPage - 1) * pageSize + index + 1}</span></div>
               <div className="tour-body">
                 <div className="location"><Compass size={13} />{tour.destination}</div>
                 <h3>{tour.name}</h3>
@@ -121,7 +122,7 @@ export default function SafariToursPage({
                   <b>UPCOMING DEPARTURES</b>
                   {tour.departures?.length ? tour.departures.slice(0, 3).map((departure) => (
                     <div className="departure" key={departure.id}>
-                      <span>{new Date(`${departure.startDate}T12:00:00`).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}<small>{departure.availableGuests} places left</small></span>
+                      <span>{new Date(`${departure.startDate}T12:00:00Z`).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" })}<small>{departure.availableGuests} places left</small></span>
                       <Link to={`/safari-tours/${tour.id}`}>Details <ArrowRight size={14} /></Link>
                     </div>
                   )) : <p className="no-departure">No dates scheduled yet.</p>}
@@ -141,10 +142,10 @@ export default function SafariToursPage({
           if (event.target === event.currentTarget) setOnDemandOpen(false);
         }}>
           <section className="modal on-demand-modal" role="dialog" aria-modal="true" aria-labelledby="on-demand-title">
-            <button type="button" className="close" aria-label="Close on-demand safaris" onClick={() => setOnDemandOpen(false)}>×</button>
+            <button type="button" className="close" aria-label="Close on-demand safaris" onClick={() => setOnDemandOpen(false)}><X size={20} aria-hidden="true" /></button>
             <span className="eyebrow dark">PERSONALISED SAFARI EXPERIENCES</span>
             <h2 id="on-demand-title">On-Demand Safaris</h2>
-            <p>Explore specially selected itineraries. Each trip is priced individually based on your dates, group size and preferences.</p>
+            <p>On-demand safaris are personally quoted based on your dates, group size, and preferences. Select a tour below to see available departures and request a personalised price.</p>
             {onDemandTours.length ? (
               <div className="tour-grid">
                 {onDemandTours.map((tour, index) => (
@@ -156,17 +157,17 @@ export default function SafariToursPage({
                       navigate(`/safari-tours/${tour.id}`);
                     }}
                   >
-                    <div className="tour-photo"><img src={tour.imageUrl} alt={tour.name} /><span>{String(index + 1).padStart(2, "0")}</span></div>
+                    <div className="tour-photo"><img src={tour.imageUrl} alt={tour.name} loading="lazy" decoding="async" /><span>{String(index + 1).padStart(2, "0")}</span></div>
                     <div className="tour-body">
                       <div className="location"><Compass size={13} />{tour.destination}</div>
                       <h3>{tour.name}</h3>
                       <p>{tour.description}</p>
-                      <div className="tour-meta"><span><CalendarDays size={14} />{tour.durationDays} days</span><strong>Price on request</strong></div>
+                      <div className="tour-meta"><span><CalendarDays size={14} />{tour.durationDays} days</span><strong><Link className="price-request-link" to={`/safari-tours/${tour.id}?enquiry=open`} onClick={() => setOnDemandOpen(false)}>Price on request</Link></strong></div>
                       <div className="departure-list">
                         <b>PERSONALISED DEPARTURES</b>
                         {tour.departures?.length ? tour.departures.slice(0, 3).map((departure) => (
                           <div className="departure" key={departure.id}>
-                            <span>{new Date(`${departure.startDate}T12:00:00`).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}<small>{departure.availableGuests} places left</small></span>
+                            <span>{new Date(`${departure.startDate}T12:00:00Z`).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" })}<small>{departure.availableGuests} places left</small></span>
                             <Link to={`/safari-tours/${tour.id}`} onClick={() => setOnDemandOpen(false)}>Details <ArrowRight size={14} /></Link>
                           </div>
                         )) : <p className="no-departure">Availability on request.</p>}

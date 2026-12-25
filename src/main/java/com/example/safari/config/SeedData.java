@@ -172,17 +172,17 @@ public class SeedData {
                                 .destination("Amboseli, Kenya")
                                 .durationDays(3)
                                 .pricePerPerson(new BigDecimal("990.00"))
-                                .imageUrl("/backend-media/photo-1551632811-561732d1e306.avif")
+                                .imageUrl("/backend-media/photo-1549366021-9f761d450615.avif")
                                 .build())
                 );
                 Tour gorilla = tours.save(
                         Objects.requireNonNull(Tour.builder()
                                 .name("Bwindi Forest Discovery")
-                                .description("A guided forest adventure in Uganda's extraordinary biodiversity hotspot.")
+                                .description("A guided forest adventure in Uganda's biodiversity hotspot, known for its mountain gorillas.")
                                 .destination("Bwindi, Uganda")
                                 .durationDays(3)
                                 .pricePerPerson(new BigDecimal("1490.00"))
-                                .imageUrl("/backend-media/photo-1549366021-9f761d450615.avif")
+                                .imageUrl("/backend-media/photo-1551632811-561732d1e306.avif")
                                 .build())
                 );
 

@@ -5,10 +5,12 @@ import { trackSiteEvent } from "../analytics";
 interface EnquiryFormProps {
   itemType: "TOUR" | "VEHICLE";
   itemName: string;
+  triggerLabel?: string;
+  openOnMount?: boolean;
 }
 
-export default function EnquiryForm({ itemType, itemName }: EnquiryFormProps) {
-  const [open, setOpen] = useState(false);
+export default function EnquiryForm({ itemType, itemName, triggerLabel, openOnMount = false }: EnquiryFormProps) {
+  const [open, setOpen] = useState(openOnMount);
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [message, setMessage] = useState("");
@@ -38,10 +40,10 @@ export default function EnquiryForm({ itemType, itemName }: EnquiryFormProps) {
     <section className={open ? "enquiry-widget enquiry-open" : "enquiry-widget"}>
       {!open ? (
         <p className="enquiry-prompt">
-          Bookings require operator confirmation. Sign in later to check your booking status, or{" "}
-          <button type="button" className="text-link" onClick={() => setOpen(true)} aria-expanded={false}>
-            Enquire first
-          </button>.
+          {triggerLabel ? null : "Bookings require operator confirmation. Sign in later to check your booking status, or "}
+          <button type="button" className={`text-link${triggerLabel ? " enquiry-price-trigger" : ""}`} onClick={() => setOpen(true)} aria-expanded={open}>
+            {triggerLabel ?? "Enquire first"}
+          </button>{triggerLabel ? null : "."}
         </p>
       ) : sent ? (
         <div className="notice" role="status">

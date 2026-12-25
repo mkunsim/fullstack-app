@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 800" role="img" aria-labelledby="title description">
+  <title id="title">Bwindi Forest and mountain gorilla illustration</title>
+  <desc id="description">A mountain gorilla sits beneath the layered green canopy of a tropical forest.</desc>
+  <rect width="1200" height="800" fill="#dce8d3"/>
+  <path d="M0 360 160 185l145 174 180-250 204 250 164-202 201 203 146-132v372H0Z" fill="#9ab18a"/>
+  <path d="M0 405 139 270l143 161 164-214 188 208 186-192 165 186 123-131 92 105v407H0Z" fill="#557755"/>
+  <path d="M0 481 112 366l105 111 126-142 146 159 131-135 123 135 118-147 137 151 104-117 98 116v303H0Z" fill="#31573f"/>
+  <g fill="#244634">
+    <path d="M54 520 126 316l78 204h-49v116h-50V520Z"/>
+    <path d="m215 520 79-248 85 248h-55v144h-53V520Z"/>
+    <path d="m887 506 82-250 86 250h-56v153h-54V506Z"/>
+    <path d="m1035 535 67-205 72 205h-48v122h-45V535Z"/>
+  </g>
+  <path d="M0 652c168-34 310-2 450 18s296 23 430-5 225-27 320-9v144H0Z" fill="#203d2d"/>
+  <g transform="translate(590 420)">
+    <ellipse cx="145" cy="210" rx="127" ry="118" fill="#252c28"/>
+    <ellipse cx="143" cy="135" rx="91" ry="80" fill="#343d37"/>
+    <ellipse cx="143" cy="124" rx="52" ry="47" fill="#7d8178"/>
+    <ellipse cx="143" cy="124" rx="28" ry="27" fill="#3b423e"/>
+    <ellipse cx="111" cy="105" rx="8" ry="9" fill="#171c19"/>
+    <ellipse cx="175" cy="105" rx="8" ry="9" fill="#171c19"/>
+    <path d="M122 146q21 13 42 0" fill="none" stroke="#171c19" stroke-linecap="round" stroke-width="8"/>
+    <path d="M45 211c-29 18-51 49-57 96h81l20-59m133-37c31 14 54 42 64 96h-79l-21-60" fill="#252c28"/>
+    <path d="M76 276h137l26 105H47Z" fill="#252c28"/>
+  </g>
+</svg>

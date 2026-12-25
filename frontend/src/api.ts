@@ -1,4 +1,18 @@
-import type { AddOn, AdminBooking, Booking, CarBooking, CarBookingRequest, SafariCar, Tour, User } from "./types";
+import type {
+  AddOn,
+  AdminBooking,
+  Booking,
+  CarBooking,
+  CarBookingRequest,
+  CompanionConnection,
+  CompanionListingInput,
+  CompanionOverview,
+  SafariCar,
+  Tour,
+  TravelPlannerRequest,
+  TravelPlannerResponse,
+  User,
+} from "./types";
 import { getMarketingAttribution } from "./analytics";
 
 const API = import.meta.env.VITE_API_URL ?? "/api";
@@ -35,7 +49,11 @@ export const verifyCode = (email: string, code: string) => request(`${API}/auth/
   headers: headers(true),
   body: JSON.stringify({ email, code }),
 }).then((r) => read<User>(r));
-export const currentUser = () => request(`${API}/auth/me`).then((r) => read<User>(r));
+export const currentUser = async (): Promise<User | null> => {
+  const response = await request(`${API}/auth/me`);
+  if (response.status === 401) return null;
+  return read<User>(response);
+};
 export const logout = () => request(`${API}/auth/logout`, { method: "POST" }).then((r) => {
   if (!r.ok) throw new Error(`Sign-out failed (${r.status})`);
 });
@@ -197,3 +215,38 @@ export const submitReview = (input: ReviewRequest) => request(`${API}/reviews`, 
   headers: headers(true),
   body: JSON.stringify(input),
 }).then((r) => read<{ message: string }>(r));
+
+export const planTravel = (input: TravelPlannerRequest) => request(`${API}/planner/recommendations`, {
+  method: "POST",
+  headers: headers(true),
+  body: JSON.stringify(input),
+}).then((r) => read<TravelPlannerResponse>(r));
+
+export const getCompanionOverview = () => request(`${API}/companions/overview`)
+  .then((r) => read<CompanionOverview>(r));
+
+export const saveCompanionListing = (input: CompanionListingInput) => request(`${API}/companions/listing`, {
+  method: "POST",
+  headers: headers(true),
+  body: JSON.stringify(input),
+}).then((r) => read<CompanionOverview["listing"]>(r));
+
+export const removeCompanionListing = () => request(`${API}/companions/listing`, {
+  method: "DELETE",
+}).then((r) => {
+  if (!r.ok) throw new Error(`Request failed (${r.status})`);
+});
+
+export const requestCompanionConnection = (listingId: number) => request(
+  `${API}/companions/matches/${listingId}/request`,
+  { method: "POST" },
+).then((r) => read<CompanionConnection>(r));
+
+export const respondToCompanionConnection = (connectionId: number, accepted: boolean) => request(
+  `${API}/companions/connections/${connectionId}/response`,
+  {
+    method: "POST",
+    headers: headers(true),
+    body: JSON.stringify({ accepted }),
+  },
+).then((r) => read<CompanionConnection>(r));

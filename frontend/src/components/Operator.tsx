@@ -117,7 +117,7 @@ export default function Operator() {
 
   if (!validLink) {
     return (
-      <main style={styles.container}>
+      <main className="operator-page">
         <h1>Msitupath Safaris</h1>
         <p>This booking action link is invalid.</p>
       </main>
@@ -125,15 +125,15 @@ export default function Operator() {
   }
 
   return (
-    <main style={styles.container}>
+    <main className="operator-page">
       <h1>Msitupath Safaris</h1>
       <h2>Booking Request</h2>
 
       {loadingDetails ? (
-        <p>Loading booking details...</p>
+        <p>Loading booking details&hellip;</p>
       ) : details ? (
         <>
-          <section style={styles.card}>
+          <section className="operator-card">
             <h3>Tour Details</h3>
             <p><strong>Booking ID:</strong> {details.bookingId}</p>
             <p><strong>Tour:</strong> {details.tourName}</p>
@@ -141,26 +141,20 @@ export default function Operator() {
             <p>
               <strong>Departure date:</strong>{" "}
               {details.departureDate
-                ? new Date(
-                    `${details.departureDate.slice(0, 10)}T00:00:00`
-                  ).toLocaleDateString()
+                ? new Date(`${details.departureDate.slice(0, 10)}T00:00:00`).toLocaleDateString()
                 : "Not specified"}
             </p>
-            <p>
-              <strong>Duration:</strong>{" "}
-              {details.durationDays} day(s)
-            </p>
+            <p><strong>Duration:</strong> {details.durationDays} day(s)</p>
             <p><strong>Guests:</strong> {details.guests}</p>
             <p>
               <strong>Total:</strong>{" "}
-              {details.currency}{" "}
-              {Number(details.totalAmount).toLocaleString()}
+              {details.currency} {Number(details.totalAmount).toLocaleString()}
             </p>
             <p><strong>Booking status:</strong> {details.status}</p>
             <p><strong>Payment status:</strong> {details.paymentStatus}</p>
           </section>
 
-          <section style={styles.card}>
+          <section className="operator-card">
             <h3>Customer Details</h3>
             <p><strong>Name:</strong> {details.customerName}</p>
             <p><strong>Email:</strong> {details.customerEmail}</p>
@@ -174,34 +168,30 @@ export default function Operator() {
                   : "Review the details above before declining this booking request."}
               </p>
 
-              <button
-                onClick={submitAction}
-                disabled={loading || loadingDetails}
-                style={{
-                  ...styles.button,
-                  backgroundColor:
-                    action === "confirm" ? "#276749" : "#b83232",
-                }}
-              >
-                {loading
-                  ? "Processing..."
-                  : action === "confirm"
-                    ? "Confirm Availability"
-                    : "Decline Request"}
-              </button>
+              <div className="operator-actions">
+                <button
+                  type="button"
+                  className="operator-btn confirm"
+                  onClick={submitAction}
+                  disabled={loading || loadingDetails}
+                >
+                  {loading ? "Processing&hellip;" : action === "confirm" ? "Confirm Availability" : "Decline Request"}
+                </button>
+              </div>
             </>
           ) : (
             <p>This booking has already been processed or is no longer pending.</p>
           )}
         </>
       ) : (
-        <p>
-          {message || "Booking details are unavailable."}
-        </p>
+        <p>{message || "Booking details are unavailable."}</p>
       )}
 
       {message && details && (
-        <p role="status" style={styles.message}>
+        <p
+          role="status"
+          className={`operator-message ${!details || details.status === "PENDING" ? "" : "error"}`}
+        >
           {message}
         </p>
       )}
@@ -209,33 +199,4 @@ export default function Operator() {
   );
 }
 
-const styles: Record<string, React.CSSProperties> = {
-  container: {
-    maxWidth: 600,
-    margin: "40px auto",
-    padding: 24,
-    fontFamily: "Arial, sans-serif",
-    color: "#243024",
-  },
-  card: {
-    border: "1px solid #d9e2d9",
-    borderRadius: 10,
-    padding: 20,
-    marginBottom: 20,
-    backgroundColor: "#f8faf7",
-  },
-  button: {
-    border: "none",
-    borderRadius: 6,
-    color: "#fff",
-    padding: "12px 20px",
-    fontSize: 16,
-    cursor: "pointer",
-  },
-  message: {
-    marginTop: 20,
-    padding: 12,
-    backgroundColor: "#edf5ed",
-    borderRadius: 6,
-  },
-};
+

@@ -98,7 +98,7 @@ a {
   box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.45), var(--shadow-soft);
 }
 
-.app > main {
+.app > #main-content {
   flex: 1 0 auto;
 }
 
@@ -154,6 +154,7 @@ a {
   padding: 0 clamp(20px, 5vw, 72px) 0 clamp(12px, 1.5vw, 22px);
   color: var(--color-white);
   background: var(--color-charcoal);
+  border-radius: var(--radius-large);
 }
 
 .nav {
@@ -315,12 +316,29 @@ a {
 .secondary-btn {
   border-color: var(--color-gold-dark);
   background: transparent;
-  color: var(--color-charcoal);
+  color: var(--color-text);
 }
 
 .secondary-btn:hover {
   background: var(--color-charcoal);
   color: var(--color-white);
+}
+
+.theme-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 92px;
+  height: 36px;
+  padding: 0 12px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-small);
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--color-white);
+  font-size: 0.78rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background var(--transition-fast), border-color var(--transition-fast);
 }
 
 .outline-btn {
@@ -479,7 +497,7 @@ button:disabled {
 .featured-copy h2,
 .section-head h2 {
   margin-block: 14px;
-  color: var(--color-charcoal);
+  color: var(--color-text);
   font-family: var(--font-display);
   font-size: clamp(2rem, 4vw, 3.25rem);
   font-weight: 500;
@@ -790,6 +808,7 @@ button:disabled {
   padding: 28px clamp(20px, 6vw, 86px);
   background: var(--color-charcoal);
   color: var(--color-white);
+  border-radius: var(--radius-large);
 }
 
 .scenic-footer-content {
@@ -814,9 +833,22 @@ button:disabled {
 .footer-team-section h2 {
   margin: 0;
   color: var(--color-gold);
-  font-size: 0.62rem;
+  font-size: 0.82rem;
   font-weight: 700;
   letter-spacing: 0.12em;
+}
+
+.footer-explore-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+}
+
+.footer-explore-links a,
+.footer-team-section > a {
+  color: rgba(255, 255, 255, 0.82);
+  font-size: 0.82rem;
+  text-decoration: none;
 }
 
 .scenic-footer-content .footer-team {
@@ -1044,6 +1076,21 @@ button:disabled {
   border: 1px solid var(--color-border);
   border-radius: var(--radius-medium);
   background: var(--color-white);
+}
+
+.planner-fields {
+  display: grid;
+  grid-column: 2 / 4;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+  align-items: end;
+}
+
+.planner-submit {
+  grid-column: 4;
+  grid-row: 1;
+  min-height: 44px;
+  margin-bottom: 0;
 }
 
 .catalog-controls label,
@@ -2487,6 +2534,11 @@ td small {
     padding: 14px;
   }
 
+  .planner-fields,
+  .planner-submit {
+    grid-column: auto;
+  }
+
   .catalog-count {
     padding: 0;
   }
@@ -2784,4 +2836,35 @@ td small {
 .app .site-menu,
 .app .site-menu a {
   font-size: var(--font-size-medium);
+}
+
+.testimonials-section {
+  padding: 64px clamp(20px, 6vw, 86px);
+  background: var(--color-white);
+  border-top: 1px solid var(--color-border);
+}
+.testimonials-section h2 {
+  text-align: center;
+  margin-bottom: 32px;
+  color: var(--color-text);
+  font-family: var(--font-display);
+  font-size: clamp(2rem, 4vw, 3rem);
+  font-weight: 500;
+}
+.testimonial-card {
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-medium);
+  padding: 24px;
+  background: var(--color-cream);
+}
+.testimonial-card p {
+  font-style: italic;
+  color: var(--color-text);
+  line-height: 1.7;
+  margin-bottom: 16px;
+}
+.testimonial-card .author {
+  font-weight: 700;
+  color: var(--color-text);
+  font-size: 0.9rem;
 }

@@ -52,3 +52,57 @@ export type CarBookingRequest = {
   carId:number; startDate:string; endDate:string; pickupLocation:string; dropoffLocation:string;
   passengers:number; guideIncluded:boolean; customerName:string; customerEmail:string
 }
+
+export type TravelPlannerRequest = {
+  query: string;
+  destination?: string;
+  startDate?: string;
+  durationDays?: number;
+  groupSize?: number;
+  budgetPerPersonUsd?: number;
+}
+
+export type TravelRecommendation = {
+  id: number;
+  name: string;
+  description: string;
+  destination: string;
+  durationDays: number;
+  pricePerPerson: number | null;
+  onDemand: boolean;
+  imageUrl: string;
+  nextDeparture: string | null;
+  availableGuests: number;
+  explanation: string;
+}
+
+export type TravelPlannerResponse = {
+  summary: string;
+  travelTip: string | null;
+  interpretedDestination: string | null;
+  interpretedBudgetPerPersonUsd: number | null;
+  interpretedDurationDays: number | null;
+  interpretedGroupSize: number | null;
+  recommendations: TravelRecommendation[];
+}
+
+export type CompanionListingInput = {
+  destination: string;
+  startDate: string;
+  durationDays: number;
+  groupSize: number;
+  budgetPerPersonUsd?: number;
+}
+
+export type CompanionListing = CompanionListingInput & { id: number }
+export type CompanionMatch = CompanionListing
+export type CompanionConnection = CompanionListing & {
+  status: "REQUESTED" | "ACCEPTED" | "DECLINED";
+  incoming: boolean;
+  contactEmail: string | null;
+}
+export type CompanionOverview = {
+  listing: CompanionListing | null;
+  matches: CompanionMatch[];
+  connections: CompanionConnection[];
+}

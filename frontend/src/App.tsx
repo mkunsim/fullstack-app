@@ -10,11 +10,14 @@ import {
 import AccountPage from "./components/AccountPage";
 import AdminPage, { type AdminCarForm, type AdminDepartureForm, type AdminTourForm } from "./components/AdminPage";
 import CarDetailsPage, { type CarReservation } from "./components/CarDetailsPage";
+import ContactPage from "./components/ContactPage";
+import DarkModeToggle from "./components/DarkModeToggle";
 import HomePage from "./components/HomePage";
 import Operator from "./components/Operator";
 import SafariCarsPage from "./components/SafariCarsPage";
 import SafariToursPage from "./components/SafariToursPage";
 import ScenicFooter from "./components/ScenicFooter";
+import TravelPlannerPage from "./components/TravelPlannerPage";
 import TourDetailsPage from "./components/TourDetailsPage";
 import type { AddOn, AdminBooking, Booking, CarBooking, SafariCar, Tour, User } from "./types";
 
@@ -22,6 +25,11 @@ const SITE_ORIGIN = "https://msitupath.com";
 const WHATSAPP_URL = `https://wa.me/254113098156?text=${encodeURIComponent("Hi, I'm interested in Msitupath safaris.")}`;
 const SAFARI_TOURS_SHARE_IMAGE = "/media/safari-tours-banner.jpg";
 const SAFARI_CARS_SHARE_IMAGE = "/backend-media/pexels-van-poncha-2700528-35718022.jpg";
+
+type InitialCatalog = {
+  tours: Tour[];
+  cars: SafariCar[];
+};
 
 function setMetaTag(attribute: "name" | "property", key: string, content: string) {
   const selector = `meta[${attribute}="${key}"]`;
@@ -39,15 +47,15 @@ function summarize(description: string) {
   return normalized.length > 157 ? `${normalized.slice(0, 154).trimEnd()}...` : normalized;
 }
 
-export default function App() {
+export default function App({ initialCatalog }: { initialCatalog?: InitialCatalog }) {
   const navigate = useNavigate();
   const location = useLocation();
   const [menuOpen, setMenuOpen] = useState(false);
-  const [tours, setTours] = useState<Tour[]>([]);
-  const [cars, setCars] = useState<SafariCar[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [darkMode, setDarkMode] = useState(false);
+  const [tours, setTours] = useState<Tour[]>(initialCatalog?.tours ?? []);
+  const [cars, setCars] = useState<SafariCar[]>(initialCatalog?.cars ?? []);
+  const [loading, setLoading] = useState(!initialCatalog);
   const [error, setError] = useState("");
-  const [totalPageViews, setTotalPageViews] = useState<number | null>(null);
   const [user, setUser] = useState<User | null>(null);
   const [authMode, setAuthMode] = useState(false);
   const [authForm, setAuthForm] = useState({ email: "", code: "", step: "email" as "email" | "code" });
@@ -72,6 +80,26 @@ export default function App() {
   useEffect(() => {
     removeLegacyAnalyticsStorage();
   }, []);
+
+  useEffect(() => {
+    const saved = localStorage.getItem("msitupath-theme");
+    const prefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
+    const initial = saved ? saved === "dark" : prefersDark;
+    setDarkMode(initial);
+    if (initial) {
+      document.documentElement.classList.add("dark");
+    }
+  }, []);
+
+  useEffect(() => {
+    if (darkMode) {
+      document.documentElement.classList.add("dark");
+      localStorage.setItem("msitupath-theme", "dark");
+    } else {
+      document.documentElement.classList.remove("dark");
+      localStorage.setItem("msitupath-theme", "light");
+    }
+  }, [darkMode]);
 
   async function refresh() {
     setLoading(true);
@@ -116,7 +144,7 @@ export default function App() {
   }
 
   useEffect(() => {
-    void refresh();
+    if (!initialCatalog) void refresh();
   }, []);
 
   useEffect(() => {
@@ -127,7 +155,7 @@ export default function App() {
     const path = location.pathname.replace(/\/+$/, "") || "/";
     let title = "Msitupath Safaris | Find your wild";
     let description = "Explore East African safari tours and vehicle hire. Discover destinations, compare trips, and plan your next adventure with Msitupath Safaris.";
-    let imageUrl = `${SITE_ORIGIN}/media/safari-tours-banner.jpg`;
+    let imageUrl = `${SITE_ORIGIN}${SAFARI_TOURS_SHARE_IMAGE}`;
     let imageAlt = "Guests dining at a safari lodge overlooking elephants at sunset";
     let indexable = false;
 
@@ -146,6 +174,10 @@ export default function App() {
       const tourImageUrl = tours.find((tour) => tour.imageUrl.trim())?.imageUrl;
       imageUrl = cars.find((car) => car.imageUrl.trim() && car.imageUrl !== tourImageUrl)?.imageUrl || SAFARI_CARS_SHARE_IMAGE;
       imageAlt = "Safari vehicle available for hire in East Africa";
+      indexable = true;
+    } else if (path === "/plan") {
+      title = "Plan Your Safari | Msitupath Safaris";
+      description = "Get AI-assisted safari recommendations based on your destination, travel dates, party size, and budget.";
       indexable = true;
     } else {
       const tourMatch = path.match(/^\/safari-tours\/(\d+)$/);
@@ -203,9 +235,7 @@ export default function App() {
 
   useEffect(() => {
     void api.currentUser().then(setUser).catch((reason: unknown) => {
-      if (!(reason instanceof Error) || !reason.message.includes("(401)")) {
-        setNotice(reason instanceof Error ? reason.message : "Could not restore your sign-in session.");
-      }
+      setNotice(reason instanceof Error ? reason.message : "Could not restore your sign-in session.");
     });
   }, []);
 
@@ -213,9 +243,7 @@ export default function App() {
     const pagePath = location.pathname;
     if (lastRecordedPageViewPath.current === pagePath) return;
     lastRecordedPageViewPath.current = pagePath;
-    void recordSiteEvent("page_view", pagePath)
-      .then(({ totalPageViews: count }) => setTotalPageViews((current) => Math.max(current ?? 0, count)))
-      .catch(() => {});
+    void recordSiteEvent("page_view", pagePath).catch(() => {});
   }, [location.pathname, location.search]);
 
   useEffect(() => {
@@ -485,8 +513,8 @@ export default function App() {
   }
 
   const operatorAction = location.pathname === "/operator/booking-action";
-  const showBackButton = !operatorAction;
-  const historyIndex = window.history.state?.idx;
+  const showBackButton = !operatorAction && location.pathname !== "/";
+  const historyIndex = typeof window === "undefined" ? undefined : window.history.state?.idx;
   const canGoBack = typeof historyIndex === "number" && historyIndex > 0;
 
   function goBack() {
@@ -495,6 +523,7 @@ export default function App() {
 
   return (
     <div className="app">
+      {!operatorAction && <a className="skip-link" href="#main-content">Skip to main content</a>}
       {operatorAction ? <Operator /> : <>
         <header className={showBackButton ? "header header-with-back" : "header"}>
           <div className="nav">
@@ -519,21 +548,26 @@ export default function App() {
             </button>
             <nav id="main-navigation" className={menuOpen ? "site-menu menu-open" : "site-menu"} aria-label="Main navigation">
               <NavLink to="/" end onClick={() => setMenuOpen(false)}>Home</NavLink>
+              <NavLink to="/plan" onClick={() => setMenuOpen(false)}>Plan your trip</NavLink>
               <NavLink to="/safari-tours" onClick={() => setMenuOpen(false)}>Safari tours</NavLink>
               <NavLink to="/safari-cars" onClick={() => setMenuOpen(false)}>Safari cars</NavLink>
               <a href="/#promise" onClick={() => setMenuOpen(false)}>Our promise</a>
               <NavLink to="/account" onClick={() => setMenuOpen(false)}>My account</NavLink>
+              <NavLink to="/contact" onClick={() => setMenuOpen(false)}>Contact</NavLink>
               {user?.role === "ADMIN" && <NavLink to="/admin" onClick={() => setMenuOpen(false)}>Admin</NavLink>}
             </nav>
             <div className="header-actions">
+              <DarkModeToggle />
               {user ? <><span className="signed-in">{user.fullName.split(" ")[0]}</span><button className="outline-btn" onClick={() => void signOut()}><LogOut size={15} /> Sign out</button></> :
                 <button className="outline-btn" onClick={openSignIn}><LogIn size={15} /> Sign in</button>}
             </div>
           </div>
         </header>
         {notice && <div className="site-notice" role="status"><span>{notice}</span><button onClick={() => setNotice("")} aria-label="Dismiss notification"><X size={16} /></button></div>}
+        <div id="main-content" tabIndex={-1}>
         <Routes>
           <Route path="/" element={<HomePage tours={tours} loading={loading} />} />
+          <Route path="/plan" element={<TravelPlannerPage user={user} onSignIn={openSignIn} />} />
           <Route path="/safari-tours" element={<SafariToursPage tours={tours} loading={loading} error={error} notice="" dismissNotice={() => setNotice("")} />} />
           <Route path="/safari-tours/:tourId" element={<TourDetailsPage tours={tours} loading={loading} onBook={submitBooking} />} />
           <Route path="/safari-cars" element={<SafariCarsPage cars={cars} loading={loading} />} />
@@ -545,6 +579,7 @@ export default function App() {
             <Link className="text-link" to="/account">Go to my account</Link>
           </main>} />
           <Route path="/account" element={<AccountPage user={user} bookings={myTrips} carBookings={myCarTrips} notice="" onSignIn={openSignIn} onCancelBooking={(id) => void cancelTourBooking(id)} onCancelCarBooking={(id) => void cancelVehicleBooking(id)} />} />
+          <Route path="/contact" element={<ContactPage />} />
           <Route path="/admin" element={<AdminPage
             user={user}
             tours={adminTourRows}
@@ -594,6 +629,7 @@ export default function App() {
           <Route path="/operator/booking-action" element={<Operator />} />
           <Route path="*" element={<main className="detail-page"><h1>Page not found</h1><Link to="/">Return home</Link></main>} />
         </Routes>
+        </div>
         {authMode && <div className="backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) setAuthMode(false); }}>
           <section className="modal" role="dialog" aria-modal="true" aria-labelledby="signin-title">
             <button className="close" onClick={() => setAuthMode(false)} aria-label="Close sign in"><X size={20} /></button>
@@ -621,9 +657,7 @@ export default function App() {
           <span>WhatsApp</span>
         </a>
       )}
-      <ScenicFooter
-        totalPageViews={totalPageViews}
-      />
+      <ScenicFooter whatsappUrl={WHATSAPP_URL} />
     </div>
   );
 }
